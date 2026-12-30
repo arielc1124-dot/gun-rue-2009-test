@@ -1,0 +1,42 @@
+[
+  {
+    "id": "diamond-51",
+    "name": "Diamond cottage",
+    "status": "future_purchase",
+    "x": 2457.3,
+    "y": 35.75,
+    "z": 367.65,
+    "signAngle": 1.5708,
+    "visit": [
+      2465.5,
+      35.7,
+      367.65
+    ],
+    "heading": 0.025,
+    "entry": [
+      2453.9,
+      367.65
+    ],
+    "interior": "house-1"
+  },
+  {
+    "id": "wealthy-840",
+    "name": "Wealthy duplex",
+    "status": "future_purchase",
+    "x": 2225.65,
+    "y": 30.38,
+    "z": 1332.3,
+    "signAngle": 3.14159,
+    "visit": [
+      2222.95,
+      30.23,
+      1322.7
+    ],
+    "heading": -1.5708,
+    "entry": [
+      2222.6,
+      1335.05
+    ],
+    "interior": "house-2"
+  }
+]

@@ -1,0 +1,7 @@
+Polvo's footsteps use edited selections from Impact Sounds by Kenney (2019), CC0 1.0.
+Original pack: https://kenney.nl/assets/impact-sounds
+License: https://creativecommons.org/publicdomain/zero/1.0/
+Files: Audio/footstep_{concrete,carpet,grass,snow}_{000..004}.ogg.
+Source mirror: https://github.com/Mcamento8/open-game-sfx-index/tree/34bbe8b525b5ceff3804915ea745532af11f6055/audio/impact-sounds
+The game uses mono resampling, attack shaping, surface filtering and short blends.
+To recreate the packed banks, run python3 scripts/bake_shoe_foley.py PATH_TO_AUDIO content/shoe-foley.json (FFmpeg, NumPy, SciPy). A normal game rebuild uses the bundled banks.

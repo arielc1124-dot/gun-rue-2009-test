@@ -1,0 +1,24 @@
+#driveTip,#orientationHint{display:none}
+#loadActions{display:flex;gap:14px;margin-top:14px}
+#loadActions a{padding:12px 13px;color:#ffdeb1;border:1px solid #ffc47780;border-radius:6px;text-decoration:none;background:#101c2bdb;font:600 14px/1.3 system-ui}
+#load{padding:max(env(safe-area-inset-top),14px) max(6vw,env(safe-area-inset-right)) max(6vh,env(safe-area-inset-bottom),18px) max(6vw,env(safe-area-inset-left));background-color:#101c2b}
+#load>div{max-width:490px;max-height:100%;overflow:auto}#loadMsg{overflow-wrap:anywhere}
+#orientationHint:not([hidden]){position:fixed;display:block;z-index:62;top:23%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:10px 14px;border-radius:7px;background:#0c1c2ce8;color:#fff1d8;font:600 14px system-ui;pointer-events:none}
+body.gr-onfoot #testCar,body.sa-foot #testCar{display:none}
+@media(pointer:coarse),(max-height:500px){
+ #driveTip{display:block;font-size:14px!important;max-width:380px;line-height:1.4;text-shadow:0 1px 5px #000}
+ #load{background-image:linear-gradient(90deg,#08101ced,#0d131b66 78%),url('riverfront.jpg')}
+ #load h1{font-weight:900;letter-spacing:0}
+ #loadActions a,button{-webkit-touch-callout:none;touch-action:manipulation}
+ #sessionPanel .homeRow button{min-height:44px}
+ #sessionPanel .homeRow #testCar{color:#ffd59d}
+}
+@media(max-height:330px){#load h1{font-size:30px}#load #bar{margin-top:5px}#loadActions{margin-top:6px}}
+#load>div{overflow:visible;width:min(440px,86vw)}
+#load h1{font-family:'Arial Black',Arial,system-ui,sans-serif;font-weight:900}
+@media(pointer:coarse){
+  #sessionPanel kbd{display:none}
+  body.gr-hud-compact.gr-driving{--hud-thumb:clamp(51px,14.5vmin,64px)}
+  body.sa-touch.gr-driving:not(.sa-foot) #saLookBase{right:calc(max(10px,env(safe-area-inset-right)) + var(--hud-thumb,55px)*2 + 32px)}
+}
+@media(pointer:coarse) and (orientation:portrait){body.sa-touch.gr-driving:not(.sa-foot) #saLookBase{right:calc(max(10px,env(safe-area-inset-right)) + 8px)}}

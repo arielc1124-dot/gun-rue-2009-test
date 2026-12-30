@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="island.json">
+<link rel="apple-touch-icon" href="island-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gun Rue 2009">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Gun Rue 2009</title>
+<link rel="icon" href="favicon.ico">
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#090e16;color:#fff1d8;font-family:Arial,sans-serif}
+body{min-height:100svh;isolation:isolate;padding:5vh 5.8vw 4.6vh;display:flex;flex-direction:column;justify-content:space-between}
+body::before,body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
+body::before{background:url('riverfront.jpg') center center/cover no-repeat;animation:arrive 1.5s ease-out both}
+body::after{background:linear-gradient(90deg,#070d16ba 0%,#090f18a1 22%,#070d1618 53%,transparent 72%),linear-gradient(0deg,#080f19c9,transparent 28%,transparent 86%,#0b0d194a)}
+@keyframes arrive{from{opacity:.28}to{opacity:1}}@keyframes typein{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:18px}
+header,footer,.mono,small{font:700 12px/1.3 'Courier New',monospace;letter-spacing:.14em;text-transform:uppercase}
+header>span{display:flex;align-items:center;gap:13px;text-shadow:0 1px 4px #000}
+svg{flex:none}header b{display:inline-grid;place-items:center;width:52px;height:28px;border:2px solid;border-radius:9px;color:#ffcb79;font:21px/1 Impact,'Arial Narrow',sans-serif;letter-spacing:.08em}
+button,a,select{color:inherit;background:none;border:0;padding:0;cursor:pointer;font:inherit;letter-spacing:inherit;text-decoration:none}button:hover,a:hover{color:#ffc071}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ffe1a5;outline-offset:4px}
+#full{display:flex;gap:11px;align-items:center;text-shadow:0 1px 3px #080b11;text-transform:uppercase}
+main{width:min(365px,37vw);margin:20px 0;animation:typein .58s ease-out both}
+h1{font:normal clamp(74px,min(9.1vw,15.3vh),159px)/.86 Impact,'Arial Narrow',sans-serif;letter-spacing:-.015em;transform:skewX(-7deg);text-shadow:3px 4px #0d1322,6px 7px #090e17b3;margin:0 0 1.5vh;-webkit-text-stroke:1.35px}
+.wordmark{width:max-content}
+h1 span{display:block;color:#ffb361}
+.year{display:flex;align-items:center;gap:10px;width:100%;font:normal clamp(23px,3.85vh,42px)/1 Impact,'Arial Narrow',sans-serif;letter-spacing:.24em;transform:skewX(-7deg);color:#ffdfac}
+.year i{flex:1;height:7px;border-top:3px solid #f48550;border-bottom:1px solid #f48550}
+.tagline{margin:clamp(12px,2.4vh,26px) 0 0;font:15px/1.4 Arial;color:#f3e3c8;text-shadow:0 1px 5px #050b13;max-width:30em}
+#front{padding-top:clamp(18px,4.6vh,58px)}
+#start,#resume{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#ffb45f;color:#151923;font-size:19px;padding:15px 18px;font-weight:bold;clip-path:polygon(0 0,100% 0,100% 76%,96% 100%,0 100%);transition:background .14s}
+#start:hover,#resume:hover{background:#ffcf85}#start:focus-visible,#resume:focus-visible{background:#ffdfad}
+#resume small{margin:0;font:700 12px/1.25 Arial;letter-spacing:0;text-transform:none;color:#3a2918;text-align:right}
+#resume:not([hidden])+#start{margin-top:6px;background:#182431eb;color:#fff1d5;font-size:16px;padding:11px 18px}
+#resume:not([hidden])+#start:hover{background:#24384c}
+#newConfirm{margin-top:8px;padding:12px 14px;background:#121d2bf0;border:1px solid #ffb45f66}
+#newConfirm p{margin:0 0 10px;font:14px/1.4 Arial;color:#f7ead2}
+.row{display:flex;gap:10px}.row button{flex:1;min-height:40px;font:bold 15px Arial;background:#293c51;color:#ffefd4;padding:8px}
+.row .primary{background:#ffb45f;color:#141923}
+.minor{display:flex;gap:10px;margin-top:10px}
+.minor button{flex:1;min-height:42px;padding:9px 10px;background:#121d2bd9;border:1px solid #fbe9c440;color:#f9e8cd;font:bold 14px Arial;letter-spacing:.02em}
+.minor button:hover{border-color:#ffd7a0;color:#ffd7a0}
+.location{display:flex;justify-content:space-between;gap:18px;align-items:center;margin:0 1px 12px;color:#dfdad0}
+.location label{font-size:10px}select{font:700 15px Arial;border-bottom:1px solid #eadabb66;border-radius:0;padding:4px 5px;text-align:right;color:#ffefd8}
+select:disabled{opacity:.45;cursor:default}
+input[type=range]{width:52%;accent-color:#ffb45f}
+option{background:#151d27}
+small{color:#c8c6bf;letter-spacing:.07em;font-size:10px;margin-top:13px;display:block}
+footer{color:#d1d5d0;font-size:11px;letter-spacing:.09em}footer a{color:#f1ddbe}
+footer a:hover{text-decoration:underline}
+[hidden]{display:none!important}
+/* Settings and Extras: sheets over the title */
+dialog.sheet{--shell:#132236;max-width:none;width:min(470px,94vw);max-height:92dvh;margin:auto;padding:0;border:1px solid #ffffff42;border-radius:13px;
+ box-shadow:0 20px 80px #0009;color:#fff3da;background:var(--shell);text-align:left;font-family:Arial,system-ui,sans-serif;overscroll-behavior:contain}
+dialog.sheet::backdrop{background:#070f1abd;backdrop-filter:blur(5px)}
+.sheetHead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:5px 6px 5px 20px;background:#0d1929}
+.sheetHead strong{font:700 13px 'Courier New',monospace;letter-spacing:.14em;text-transform:uppercase;color:#fdc780}
+.sheetHead .close{font-size:28px;line-height:1;width:44px;height:44px}
+.sheetBody{padding:8px 22px 20px}
+.sheet h3{margin:18px 0 10px;font:italic 900 21px/1 Arial,sans-serif;letter-spacing:-.4px;color:#fff0d5}
+.sheet h3 small{display:inline;margin:0 0 0 6px;font:700 11px 'Courier New',monospace;letter-spacing:.1em;color:#ffc98a}
+.sheet .extra+.extra,.sheet .extra+#story{border-top:1px solid #ffffff22;margin-top:16px}
+.sheet .note{margin:4px 0 10px;font:13px/1.4 Arial;color:#c3d2e1}
+.sheet .go{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:10px 15px;background:#ffb45f;color:#141923;font:bold 16px Arial;clip-path:polygon(0 0,100% 0,100% 76%,96% 100%,0 100%)}
+.sheet .go:hover,.sheet .go:focus-visible{background:#ffe6b0;color:#141923}
+.toggle{display:flex;gap:12px;align-items:flex-start;font:bold 15px/1.35 Arial;cursor:pointer}
+.toggle input{width:22px;height:22px;margin:1px 0 0;accent-color:#ffb45f;flex:none}
+#garage{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;margin-top:6px;padding:8px 12px;background:#0d1929;border:1px solid #fbe9c440;font:bold 15px Arial}
+#garage span{display:flex;gap:9px;align-items:center}#garage:disabled{opacity:.45;cursor:default}
+#garageChoice{font:700 13px Arial;color:#ffc98a}
+@media(max-width:830px),(max-aspect-ratio:10/11){body{padding:4svh 6vw}body::before{background-position:65% 50%}body::after{background:linear-gradient(90deg,#070f1ae8,transparent 99%),linear-gradient(0deg,#06111bf2,transparent 58%)}main{width:min(365px,100%)}header,footer{font-size:10px}#full span{display:none}}
+@media(max-height:580px) and (orientation:landscape){body{padding:3vh 5vw}header,footer{font-size:10px}main{margin:12px 0;width:min(325px,52vw)}h1{font-size:clamp(43px,12vh,70px);display:flex;gap:.16em}.year{font-size:17px}.tagline{display:none}#front{padding-top:6px}#start,#resume{padding:10px 16px;font-size:16px}#detail{margin-top:9px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}body::before{animation:none}}
+</style><link rel="stylesheet" href="phone-title.css">
+<meta name="theme-color" content="#0d1622">
+<meta name="description" content="Grand Rapids, Michigan. From a September funeral to New Year’s Eve, Polvo has one winter to save the family print shop. Play in your browser on a phone or a computer.">
+<meta property="og:title" content="Gun Rue 2009">
+<meta property="og:description" content="One winter to save the family print shop. A sixty-mission campaign and Free Roam in Grand Rapids, Michigan.">
+<meta property="og:image" content="riverfront.jpg">
+<link rel="stylesheet" href="garage.css?v=24">
+<style>
+#carry,#launchView{
+ --shell:#132236;--stroke:#ffffff2e;--amber:#ffbb6b;
+ max-width:none;width:min(434px,94vw);max-height:92dvh;margin:auto;
+ border:1px solid #ffffff42;border-radius:13px;box-shadow:0 20px 80px #0009;
+ color:#fff3da;background:var(--shell);padding:0;text-align:left;font-family:Arial,system-ui,sans-serif;overscroll-behavior:contain
+}
+#launchView{padding:25px;width:min(450px,92vw)}
+#launchView strong{display:block;font-size:21px;line-height:1.2;margin:14px 0}
+.laneRun{height:5px;width:100%;overflow:hidden;background:#283e55}
+.laneRun i{display:block;background:var(--amber);height:100%;width:42%;animation:rollOut 1.4s ease-in-out infinite alternate}
+@keyframes rollOut{to{transform:translateX(139%)}}
+#carry button,#launchView button{cursor:pointer;font:bold 16px/1.2 Arial;min-height:44px;padding:10px 15px;color:#ffefd4;background:#293c51;border-radius:6px;touch-action:manipulation}
+#launchView button{margin-top:18px}
+#carry .amberKey{background:#ffb561;color:#121f2f}
+#carry button:hover,#launchView button:hover{filter:brightness(1.08)}
+#carry::backdrop,#launchView::backdrop{background:#070f1abd;backdrop-filter:blur(5px)}
+#carry .caseHead{display:flex;align-items:center;justify-content:space-between;padding:5px 6px 5px 20px;background:#0d1929}
+#carry #closeCarry{font-size:28px;line-height:1;width:44px;height:44px;padding:0;background:none}
+#carry .mono,#launchView .mono{color:#fdc780;font-size:13px}
+#carry .carryBody{padding:20px 23px 6px}
+#carry .carryLogo{display:flex;align-items:center;gap:16px}
+#carry h2{margin:0;font:italic 900 29px/.99 Arial,sans-serif;letter-spacing:-1px}
+#carry img{border-radius:14px;box-shadow:0 6px 14px #0004}
+#carry p{margin:14px 0;font:16px/1.38 Arial,system-ui,sans-serif;color:#f8efdd}
+#carry .carryInfo{font-size:14px;color:#c3d2e1;margin:10px 0 20px;padding-bottom:16px;border-bottom:1px solid var(--stroke)}
+#carry #playLink{display:block;margin:7px 0 10px;width:100%;font:16px/1.25 Arial,sans-serif;border:1px solid #6c7784;background:#0b1726;border-radius:5px;color:#cef3df;padding:9px 11px;resize:none;overflow-wrap:anywhere;word-break:break-word}
+.carryActions{display:flex;gap:10px}
+.carryActions button{flex:1}
+#carryStatus{display:block;line-height:1.2;min-height:24px;margin-top:7px;font-size:14px;color:#b5e7ce}
+#carryOpen{display:flex;align-items:center;gap:8px;min-height:40px;color:#ffcf89;text-transform:uppercase;white-space:nowrap;touch-action:manipulation}
+#carryOpen svg{display:block;width:18px;height:18px}
+#netWarning{position:fixed;top:50px;left:50%;transform:translateX(-50%);padding:8px 12px;background:#56242b;border:1px solid #ffb77b;color:#fff7e1;border-radius:6px;font:600 14px system-ui;white-space:nowrap;pointer-events:none}
+#carry [hidden],#launchView[hidden],#launchView [hidden],#netWarning[hidden]{display:none!important}
+@media(max-width:460px){
+ .footLinks{gap:14px}
+ #carryOpen{gap:5px}
+ #carryOpen .moreLabel{display:inline}
+ #carryOpen svg{display:none}
+ footer>span{letter-spacing:0}
+ #carry h2{font-size:25px;letter-spacing:-1px}
+ footer{gap:4px}
+}
+@media(max-width:359px){footer{font-size:11px;letter-spacing:.01em}footer>span{display:none}footer .footLinks{width:100%;justify-content:space-between}.footLinks{gap:9px}}
+@media(max-height:540px) and (min-width:555px){
+ #carry{width:min(695px,95vw);max-height:96dvh}
+ #carry .carryBody{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;gap:5px 20px;padding:13px 19px}
+ #carry .caseHead{padding:0 5px 0 18px}
+ #carry h2{font-size:25px}
+ #carry img{width:48px;height:48px}
+ #carry .carryLogo{grid-area:1/1/2/2}
+ #carry #howTo{grid-area:2/1/3/2;margin:4px 0;line-height:1.24}
+ #carry #installApp{grid-area:3/1/4/2}
+ #carry .carryInfo{grid-row:4/6;grid-column:1;margin:4px 0 0;padding:0;border:0;font-size:14px;line-height:1.22}
+ #carry label{grid-column:2;align-self:end}
+ #carry #playLink{grid-column:2;align-self:center;margin:5px 0}
+ #carry .carryActions,#carryStatus{grid-column:2}
+ #carry .carryActions{grid-row:3;gap:6px}
+ #carry button{padding:10px 6px}
+ #carryStatus{grid-row:4/6}
+}
+</style><style>
+body.islandPad :is(button,select,a,input):focus{
+ outline:3px solid #ffde8c!important;outline-offset:2px!important;
+ box-shadow:0 0 0 5px #12283e,0 0 17px #f5b55444!important
+}
+body.islandPad :is(#start,#resume,.go):focus{clip-path:none}
+#padTitleHint{display:none;margin:7px 0 0;font:700 12px/1.28 Arial;color:#ffcb7e}
+body.islandPad #padTitleHint{display:block}
+body.islandPad #detail{visibility:hidden}
+@media(max-height:455px){#padTitleHint{font-size:11px}}
+</style>
+<style>
+#story .tapeJacket{display:flex;align-items:center;justify-content:space-between;padding-top:4px}
+#story .tapeJacket svg{width:34%;transform:rotate(9deg);filter:drop-shadow(3px 8px 6px #0008);margin-right:3%}
+#story .tapeJacket h2{margin:8px 0 0;color:#fff0d5;font:normal clamp(26px,3vw,36px)/.99 Impact,'Arial Narrow',sans-serif;letter-spacing:.01em;text-transform:uppercase}
+#story .tapeJacket b{font:700 12px/1.1 'Courier New',monospace;letter-spacing:.06em;text-transform:uppercase;color:#ffca8a}
+#story #storyBlurb{margin:12px 0;font-size:15px;line-height:1.4;min-height:2.8em;color:#f6eddf}
+#storyActions{display:flex;gap:12px;justify-content:space-between;align-items:center}
+#story #storyActions button{border:0;margin:0;min-height:44px;padding:8px 3px;white-space:nowrap;color:#ffc071;font-weight:700;font-size:15px}
+#story #storyActions .storyLaunch{flex:1;display:flex;align-items:center;justify-content:space-between;gap:4px;background:#ffb45f;color:#141923;font-size:16px;padding:12px 15px;clip-path:polygon(0 0,100% 0,100% 76%,96% 100%,0 100%)}
+#story #storyActions .storyLaunch:is(:hover,:focus-visible){background:#ffe6b0}
+</style>
+<style>
+#family{display:flex;align-items:center;gap:14px;margin-bottom:7px;color:#fff4d6;background:#142629f5;box-shadow:inset 0 0 0 1px #bbcdb54d;font-size:20px;font-weight:bold;transition:background-color .15s}
+#family i{width:30%;height:76px;background:url("family-winter.webp") 0 0 / 203% 305%;border-right:3px solid #ff8b54}
+#family b{font:32px/1 Arial;color:#ff955e;margin-left:auto;margin-right:14px}
+#family small{display:block;margin-top:0;font-size:10px;letter-spacing:.13em;color:#ff995e;margin-bottom:4px}
+#family:hover,#family:focus-visible{background:#324348}
+#start small{margin-top:0;color:inherit;font-size:12px;letter-spacing:.07em}
+#family i{image-rendering:auto}
+#family{margin-bottom:8px}
+#family small{font:700 11px/1.25 Consolas,monospace;letter-spacing:.09em}
+#front #detail{font-size:11px;letter-spacing:.055em}
+#start:not([hidden]){font-size:17px}
+@media(max-width:420px){#family{gap:8px;font-size:17px}#family b{margin-right:8px}#family small{font-size:10px}}
+#front{padding-top:clamp(10px,2.4vh,26px)}
+@media(max-height:760px){.tagline{display:none}h1{font-size:min(11.5vh,12vw)}#family i{height:60px}main{margin:10px 0}}
+@media(max-width:760px),(max-height:580px) and (orientation:landscape){
+ .brand .wordmark h1,.brand .wordmark .year{font-family:Impact,"Arial Black",system-ui,sans-serif;font-weight:400;font-synthesis:none;letter-spacing:.01em;-webkit-text-stroke:0}
+ .brand .wordmark h1{font-size:clamp(44px,min(17vw,10.5svh),88px);line-height:.92}
+ .brand .wordmark .year{letter-spacing:.18em;font-size:clamp(18px,3svh,29px)}
+ #start small{font-size:11px}
+}
+@media(max-height:580px) and (orientation:landscape){.brand .wordmark h1{font-size:clamp(36px,13vh,66px)}#family i{height:48px}#family{font-size:16px}#start,#resume{padding:8px 12px;min-height:44px}#front{padding-top:6px}}
+</style>
+</head><body>
+<header><span><b>616</b> Gun Rue 2009  /  v58</span><button id="full" aria-label="Full screen"><span>Full screen</span><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 7V1h6m6 0h6v6M1 13v6h6m6 0h6v-6"/></svg></button></header>
+<main><div class="brand">
+<div class="wordmark"><h1 aria-label="Gun Rue 2009">GUN <span>RUE</span></h1>
+<div class="year" aria-hidden="true"><i></i>2009<i></i></div></div>
+<p class="tagline">Polvo is home for good. The crew is waiting on Sheridan Ave.</p>
+</div><div class="launch">
+<section id="front" aria-label="Gun Rue 2009">
+<a id="family" href="drive.html?mode=family&amp;place=Sheridan+Ave&amp;driver=polvo&amp;sky=fall"><i aria-hidden="true"></i><span><small>Story / 60 missions</small>Friends &amp; Family</span><b aria-hidden="true">›</b></a>
+<a id="resume" hidden href="#street"><span>Continue</span><small id="resumeInfo"></small></a>
+<a id="start" href="#new"><span>New Game</span><small>August · Free Roam</small></a>
+<div id="newConfirm" hidden>
+  <p id="newText">Start over on Sheridan Ave? The next autosave replaces your autosave. Your manual save stays safe.</p>
+  <div class="row"><button type="button" id="newYes" class="primary">Start over</button><button type="button" id="newNo">Go back</button></div>
+</div>
+<div class="minor"><button type="button" id="settingsOpen" aria-haspopup="dialog">Settings</button><button type="button" id="extrasOpen" aria-haspopup="dialog">Extras · Sandbox</button></div>
+<small id="detail" aria-live="polite">WASD drive &nbsp; · &nbsp; M map &nbsp; · &nbsp; T phone &nbsp; · &nbsp; O city</small>
+<div id="padTitleHint">↑ ↓ Move · A / × Select · B / ○ Back</div>
+</section>
+</div></main>
+<footer><span>Grand Rapids, MI</span><div class="footLinks"><button id="carryOpen" aria-label="Install or share" aria-haspopup="dialog"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8H3v10h14V8h-3M10 13V2M5 7l5-5 5 5"/></svg><span><span class="moreLabel">Install / </span>Share</span></button>
+<a href="credits.html">Credits</a></div></footer>
+
+<dialog id="settings" class="sheet" aria-labelledby="settingsTitle">
+ <div class="sheetHead"><strong id="settingsTitle">Settings</strong><button type="button" class="close" data-close aria-label="Close settings">×</button></div>
+ <div class="sheetBody">
+  <h3>Picture</h3>
+  <div class="location"><label class="mono" for="quality">Graphics</label><select id="quality"><option value="auto">Auto · Native</option><option value="high">High · Supersampling</option><option value="low">Performance</option></select></div>
+  <div class="location"><label class="mono" for="frameRate">Frame rate</label><select id="frameRate"><option value="auto">Auto</option><option value="60">Cap at 60</option><option value="30">Cap at 30</option></select></div>
+  <h3>Sound</h3>
+  <div class="location"><label class="mono" for="effects">Effects</label><input id="effects" type="range" min="0" max="100" step="5" data-default="80"></div>
+  <div class="location"><label class="mono" for="dialogue">Voices</label><input id="dialogue" type="range" min="0" max="100" step="5" data-default="80"></div>
+  <div class="location"><label class="mono" for="voiceStyle">Voice style</label><select id="voiceStyle"><option value="voices">Stylized voices</option><option value="chimes">Subtle chimes</option><option value="off">Subtitles only</option></select></div>
+  <div class="location"><label class="mono" for="vehicleVolume">Engines</label><input id="vehicleVolume" type="range" min="0" max="150" step="5" data-default="100"></div>
+  <h3>Controls</h3>
+  <label class="toggle" for="padMenus"><input type="checkbox" id="padMenus"><span>Use a game controller on this menu</span></label>
+  <p class="note">Remap keys and pad buttons, or arrange the touch controls, in Pause › Controls once you are playing.</p>
+ </div>
+</dialog>
+
+<dialog id="extras" class="sheet" aria-labelledby="extrasTitle">
+ <div class="sheetHead"><strong id="extrasTitle">Extras</strong><button type="button" class="close" data-close aria-label="Close extras">×</button></div>
+ <div class="sheetBody">
+  <section class="extra" aria-labelledby="jumpTitle">
+   <h3 id="jumpTitle">Jump to a district</h3>
+   <div class="location"><label class="mono" for="spawn">Start in</label><select id="spawn"><option value="drive">Downtown</option><option value="home">Sheridan Ave</option><option value="walker">Walker</option><option value="grandville">Grandville</option><option value="kentwood">Kentwood</option><option value="bridge">Airport Bridge</option><option value="jumps">Bridge jumps · Timed run</option><option value="arrivals">GRR · Arrivals</option>
+<optgroup label="Party stores · On foot"><option value="party0">Big Red Party Store</option><option value="party1">Blue Star Liquor</option><option value="party2">Lucky Seven Liquor</option><option value="party3">Cherry Hill Spirits</option><option value="party4">South End Party Store</option><option value="party5">East Side Party Store</option></optgroup>
+<optgroup label="Gun stores · On foot"><option value="gear0">River City Arms</option><option value="gear1">Westside Supply</option><option value="gear2">North End Sports</option><option value="gear3">Eastown Arms</option><option value="gear4">Southside Supply</option><option value="gear5">Division Outfitters</option></optgroup>
+<optgroup label="Gas stations · Drive in"><option value="gas0">Speedway · Hall St</option><option value="gas1">BP · West Side</option><option value="gas2">Shell · North End</option><option value="gas3">Marathon · Southwest</option><option value="gas4">Meijer · South End</option><option value="gas5">Speedway · Division Ave</option><option value="gas6">Shell · Chicago Dr</option><option value="gas7">BP · 28th St SE</option></optgroup>
+<optgroup label="Banks · On foot"><option value="fourth">Fourth &amp; Third Bank</option><option value="huntley">Huntley Bank</option><option value="pursuit">Pursuit Bank</option><option value="mitten">Lake Mitten Credit Union</option></optgroup>
+<optgroup label="Grand Rapids"><option value="blue">Blue Bridge · On foot</option><option value="pikes">Van Andel Arena · On foot</option><option value="pearl">Pearl Street</option><option value="strip">28th Street</option><option value="fordpark">Ah-Nab-Awen Park · On foot</option></optgroup><optgroup label="Buck Creek Marina"><option value="wreck">Grandville · Wreck dive</option><option value="fish">Grandville · Fishing</option><option value="boat">Grandville · Speedboat</option><option value="ski">Grandville · Jet ski</option></optgroup><optgroup label="Around town"><option value="yard">Walker · Alpine Yard run</option><option value="cruise">Grandville · Cruise Night</option><option value="club">Kentwood · Road Club</option><option value="works">Walker · Road crew</option></optgroup><optgroup label="Waterfront drives"><option value="orchard">Orchard Bend</option><option value="rivertown">Rivertown Causeway</option><option value="ridge">Pine Ridge Parkway</option></optgroup></select></div>
+   <div class="location"><label class="mono" for="driver">Play as</label><select id="driver"><option value="polvo">Polvo · Driver Focus</option><option value="laura">Laura · Driver Focus</option><option value="vivek">Vivek · Overdrive</option></select></div>
+   <p class="note" id="driverHelp" aria-live="polite"></p>
+   <a id="jump" class="go" href="#drive">Jump in <span>→</span></a>
+   <p class="note">A jump starts a fresh drive. Your saves stay where they are.</p>
+  </section>
+  <section class="extra" aria-labelledby="sandboxTitle">
+   <h3 id="sandboxTitle">Sandbox</h3>
+   <label class="toggle" for="sandbox"><input type="checkbox" id="sandbox"><span>Sandbox Chaos: all cars unlocked, the full weapon wheel and heists</span></label>
+   <p class="note">Also five-star police, and Vivek from the start. The campaign keeps the street kit: fists, a bat and a knife. Switch any time in Pause › Game.</p>
+   <button type="button" id="garage" aria-haspopup="dialog"><span><svg width="23" height="17" viewBox="0 0 26 18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 15V9L5 6l2-4h12l2 4 3 3v6H2ZM4 7h18M3 11h5m10 0h5M5 15v3m16-3v3"/></svg> Garage</span><span id="garageChoice">Change car ›</span></button>
+  </section>
+  <section class="extra" aria-labelledby="labTitle">
+   <h3 id="labTitle">Animation test yard</h3>
+   <a class="go" href="drive.html?start=Alpine+Yard&amp;place=Alpine+Yard&amp;lab=1">Open the yard <span>→</span></a>
+   <p class="note">Play every movement in the game: walking, sprinting, jumps, climbs, fights, hits and falls. Nothing is saved there.</p>
+  </section>
+  <section id="story" class="extra" aria-labelledby="storyTitle">
+   <h3 id="storyTitle">The Sheridan Tapes <small>Bonus chapters</small></h3>
+   <div class="tapeJacket">
+    <div><b class="mono" id="storySide">Side A  /  01 – 06</b><h2>The Sheridan<br>Tapes</h2></div>
+    <svg viewBox="0 0 196 126" aria-hidden="true">
+      <defs>
+        <linearGradient id="tapeCase" x2=".8" y2=".9"><stop stop-color="#495463"/><stop offset="1" stop-color="#171923"/></linearGradient>
+        <g id="spool"><circle r="17" fill="#13161b" stroke="#090c11"/><circle r="12" fill="#090c11" stroke="#d1ccaf" stroke-width="3"/><circle r="9" fill="none" stroke="#d1ccaf" stroke-width="6" stroke-dasharray="3 6.425"/></g>
+        <g id="screw"><circle r="3" fill="#879594"/><path d="M-2 0h4M0 2v-4" stroke="#141924"/></g>
+      </defs>
+      <rect x="2" y="3" width="192" height="120" rx="8" fill="url(#tapeCase)" stroke="#7d8788" stroke-width="2"/>
+      <rect fill="#fce7bb" x="12" y="13" width="172" height="82" rx="6"/>
+      <path stroke="#c28468" d="M21 35h153M21 40h153"/>
+      <path fill="#f4954c" d="M12 45h172v40H12z"/><path fill="#c45641" d="M12 54h172v31H12z"/><path fill="#803e48" d="M12 64h172v21H12z"/><path fill="#313044" d="M12 74h172v11H12z"/>
+      <text x="26" y="31" font-family="Segoe Print, Georgia, serif" font-size="17" font-style="italic" font-weight="bold" transform="rotate(-2 90 30)" fill="#1c3446">Sheridan • Aug 09</text>
+      <rect x="36" y="44" width="124" height="41" rx="21" fill="#29303a"/><use href="#spool" x="57" y="64"/><use href="#spool" x="139" y="64"/>
+      <rect x="80" y="53" width="36" height="22" rx="4" fill="#111317"/><path fill="#abb7b5" d="M96 55q2 8 0 18h17q-3-9 0-18z"/><path stroke="#646c6c" stroke-width="4" stroke-dasharray="1 4" d="M84 64h28"/>
+      <path fill="#2c343e" stroke="#57616a" d="M34 122l6-20h116l6 20z"/><path stroke="#121820" stroke-width="6" stroke-linecap="round" d="M56 115h2m14-3h5m44 0h5m12 3h2"/>
+      <use href="#screw" x="9" y="10"/><use href="#screw" x="187" y="10"/><use href="#screw" x="9" y="116"/><use href="#screw" x="187" y="116"/><use href="#screw" x="98" y="99"/>
+    </svg>
+   </div>
+   <p class="note">A separate six-chapter story with three endings and its own saves. It is not part of the twelve-mission campaign.</p>
+   <p id="storyBlurb" aria-live="polite"></p>
+   <div id="storyActions">
+    <button type="button" id="storyContinue" class="storyLaunch" hidden>Continue story <span>→</span></button>
+    <button type="button" id="storyStart" class="storyLaunch">Start as Polvo <span>→</span></button>
+    <button type="button" id="storyKeep" hidden>Keep playing</button>
+   </div>
+  </section>
+ </div>
+</dialog>
+<script>
+(()=>{
+const el=id=>document.getElementById(id);
+if(!document.fullscreenEnabled||!document.documentElement.requestFullscreen)el('full').hidden=true;
+el('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});};
+document.addEventListener('fullscreenchange',()=>{el('full').querySelector('span').textContent=document.fullscreenElement?'Windowed':'Full screen'});
+// Settings and Extras open over the title; the backdrop or × closes them, and focus goes back to the button.
+for(const [button,sheet] of [['settingsOpen','settings'],['extrasOpen','extras']]){
+  const d=el(sheet);
+  el(button).onclick=()=>{d.showModal();d.dispatchEvent(new Event('open'));};
+  d.addEventListener('close',()=>el(button).focus({preventScroll:true}));
+  d.addEventListener('click',e=>{if(e.target===d)d.close()});
+  d.querySelector('[data-close]').onclick=()=>d.close();
+}
+// Settings: the same preferences the game's Pause › Settings shows.
+const prefix='gr2009.freeRoam.',key=prefix+'settings';
+const read=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{return {}}};
+const write=patch=>{try{localStorage.setItem(key,JSON.stringify({...read(),...patch}))}catch{}};
+const quality=el('quality'),frame=el('frameRate'),voiceStyle=el('voiceStyle'),pad=el('padMenus'),levels=['effects','dialogue','vehicleVolume'];
+function load(){
+  const s=read();
+  quality.value=['high','low','auto'].includes(s.quality)?s.quality:'auto';
+  frame.value=['auto','60','30'].includes(s.frameRate)?s.frameRate:'auto';
+  voiceStyle.value=['voices','chimes','off'].includes(s.voiceStyle)?s.voiceStyle:'voices';
+  for(const id of levels){const v=Number(s[id]),r=el(id);r.value=Number.isFinite(v)?v:r.dataset.default;}
+  try{pad.checked=localStorage.getItem('gr2009.externalController')!=='off'}catch{pad.checked=true}
+}
+load();el('settings').addEventListener('open',load);
+quality.onchange=()=>write({quality:quality.value});
+frame.onchange=()=>write({frameRate:frame.value});
+voiceStyle.onchange=()=>write({voiceStyle:voiceStyle.value});
+for(const id of levels)el(id).onchange=()=>write({[id]:Number(el(id).value)});
+pad.onchange=()=>{try{localStorage.setItem('gr2009.externalController',pad.checked?'on':'off')}catch{}};
+// Continue: the newest Free Roam save, with where the campaign stands.
+const titles={m01:[1,'Tres Leches'],m02:[1,'Grill Sergeant'],m03:[1,'Twenty Says It Can’t'],m04:[1,'One Shelf'],m05:[2,'Gate B'],m06:[2,'Crate Digger'],
+  m07:[2,'Proof'],m08:[2,'Collateral'],m09:[3,'Six-Ten to Atlanta'],m10:[3,'River Rats'],m11:[3,'Moving Day'],m12:[3,'Winner Signs First']};
+function campaign(data){
+  const done=data?.missions?.done||{},ids=Object.keys(titles),count=ids.filter(id=>done[id]).length;
+  const next=ids.find(id=>!done[id]),cash=Number.isFinite(data?.cash)?' · $'+Math.round(data.cash).toLocaleString('en-US'):'';
+  return (next?'Arc '+titles[next][0]+' · Next: '+titles[next][1]:'All twelve missions done')+' · '+count+' / 12'+cash;
+}
+try{
+  let latest,slot;
+  for(const id of ['save','auto']){
+    const file=JSON.parse(localStorage.getItem(prefix+id+'.1.street')||'null');
+    if(file?.version===1&&file.view==='street'&&file.data?.pose&&file.time>(latest?.time||0)){latest=file;slot=id}
+  }
+  if(latest){
+    el('resume').hidden=false;el('resumeInfo').textContent=campaign(latest.data);
+    el('resume').dataset.slot=slot==='auto'?'auto':'1';
+    el('detail').textContent=(slot==='auto'?'Autosave':'Manual save')+'  /  '+new Date(latest.time).toLocaleString();
+  }
+}catch{}
+document.addEventListener('keydown',e=>{
+ if(document.querySelector('iframe,dialog[open]')||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+ if(e.key==='Enter'&&document.activeElement===document.body){e.preventDefault();(el('resume').hidden?el('start'):el('resume')).click()}
+});
+})();
+</script>
+<dialog id="studio" aria-labelledby="studioTitle">
+  <div class="studioBar"><strong id="studioTitle"><b>616</b> GARAGE</strong><span id="lotNumber"></span><button id="dismiss" aria-label="Close garage">×</button></div>
+  <div class="studioBody">
+    <div class="bay">
+      <div class="bayLettering" aria-hidden="true">G R</div><div class="floor"></div>
+      <canvas id="spinCar" aria-label="Vehicle preview. Drag sideways to rotate."></canvas>
+      <button id="prevCar" aria-label="Previous vehicle">‹</button>
+      <button id="nextCar" aria-label="Next vehicle">›</button>
+      <span id="spinHint">Loading preview…</span>
+    </div>
+    <div class="config">
+      <div class="mono" id="yearTag"></div>
+      <h2 id="modelTag" aria-live="polite"></h2>
+      <div id="paintRow"><div id="paints" role="group" aria-label="Body color"></div><span id="colorName"></span></div>
+      <label class="mono" for="skyMode">Light &amp; weather</label>
+      <select id="skyMode"><option value="default">Current settings</option><option value="dusk">Golden hour</option><option value="crisp">Clear afternoon</option><option value="rain">Midnight rain</option><option value="fall">October sunset</option><option value="snow">Lake effect snow</option><option value="nightSnow">Snow after dark</option><option value="mist">River fog</option></select>
+      <button id="equip">Use this car <span>→</span></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="carry" aria-labelledby="carryTitle">
+ <div class="caseHead"><span class="mono">616 &nbsp; / &nbsp; Gun Rue 2009</span><button id="closeCarry" type="button" aria-label="Close">×</button></div>
+ <div class="carryBody">
+  <div class="carryLogo"><img src="island-192.png" width="66" height="66" alt=""><h2 id="carryTitle">Take it with you</h2></div>
+  <p id="howTo"></p>
+  <button class="amberKey" id="installApp" hidden>Install game</button>
+  <p class="carryInfo">Play online. Wi-Fi works best. Saves stay in the browser you play in. Your home screen app may have separate saves.</p>
+  <label for="playLink" class="mono">Share the browser game</label>
+  <textarea id="playLink" rows="2" wrap="soft" spellcheck="false" autocomplete="off" readonly></textarea>
+  <div class="carryActions"><button id="copyLink" class="amberKey">Copy link</button><button id="shareGame">Share…</button></div>
+  <output id="carryStatus" aria-live="polite"></output>
+ </div>
+</dialog>
+<dialog id="launchView" aria-labelledby="boarding" hidden>
+ <span class="mono">616 &nbsp; / &nbsp; Gun Rue 2009</span>
+ <strong id="boarding">Opening Free Roam</strong>
+ <div class="laneRun" role="progressbar" aria-label="Opening game"><i></i></div>
+ <button id="stayHere" hidden>Stay on menu</button>
+</dialog>
+<div id="netWarning" role="status" hidden>Reconnect to load the game</div>
+<script>
+// The game stays at the same origin when launched from a home screen.
+// Installation and sharing only happen in response to an explicit button press.
+(()=>{
+ const el=id=>document.getElementById(id),sheet=el('carry'),launch=el('carryOpen');
+ const install=el('installApp'),details=el('howTo'),status=el('carryStatus'),copy=el('copyLink');
+ const url=new URL('./',location.href).href;
+ let invite=null,placed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const touch=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod|Android/.test(navigator.userAgent);
+ const ios=/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&touch);
+ function reflect(){
+   install.hidden=!invite||placed;
+   details.textContent=placed?'You’re playing from the home screen.':invite?
+     'Launch from your home screen or app list.':
+     ios?'In Safari, open Share and choose Add to Home Screen. If prompted, turn on Open as Web App.':
+     touch?'Open the link in your browser. Look in its menu for Install app or Add to Home screen.':
+     'Look for Install in your browser’s address bar or app menu. You can also bookmark this page.';
+ }
+ function report(msg){status.textContent=msg}
+ const address=el('playLink');
+ address.value=url;
+ address.addEventListener('click',()=>address.select());
+ launch.onclick=()=>{
+   report('');reflect();sheet.showModal();
+ };
+ el('closeCarry').onclick=()=>sheet.close();
+ sheet.addEventListener('click',e=>{
+   if(e.target!==sheet)return;
+   const r=sheet.getBoundingClientRect();
+   if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)sheet.close()
+ });
+ if(typeof navigator.share!=='function')el('shareGame').hidden=true;
+ el('shareGame').onclick=async()=>{
+   try{await navigator.share({title:'Gun Rue 2009',text:'Try Gun Rue 2009 in your browser.',url})}
+   catch(e){if(e.name!=='AbortError')report('Share is unavailable here. Copy the link instead.')}
+ };
+ copy.onclick=async()=>{
+   try{await navigator.clipboard.writeText(url);report('Play link copied.')}
+   catch{address.focus();address.select();report('Select Copy in your browser to copy this link.')}
+ };
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e;reflect()});
+ window.addEventListener('appinstalled',()=>{placed=true;invite=null;report('Installed.');reflect()});
+ install.onclick=async()=>{
+   if(!invite||placed)return;
+   const event=invite;
+   invite=null;reflect();
+   try{await event.prompt();const choice=await event.userChoice;if(!placed&&choice.outcome==='accepted')report('Installation requested.')}
+   catch{report('Try installing from the browser menu.')}
+ };
+ reflect();
+ if('serviceWorker' in navigator&&window.isSecureContext){
+   navigator.serviceWorker.register('./island-worker.js',{scope:'./',updateViaCache:'none'})
+     .then(()=>{document.documentElement.dataset.islandWorker='registered'})
+     .catch(()=>{document.documentElement.dataset.islandWorker='unavailable'})
+ }
+ const notice=el('netWarning');
+ const update=()=>{notice.hidden=navigator.onLine!==false};
+ addEventListener('online',update);addEventListener('offline',update);update();
+ const hand=el('launchView');
+ let delayed,reset;
+ function cancel(){
+   clearTimeout(delayed);clearTimeout(reset);hand.hidden=true;
+   if(hand.open)hand.close()
+ }
+ addEventListener('pageshow',cancel);
+ el('stayHere').onclick=()=>{window.stop();cancel()};
+ window.GRLaunch=function(label){
+   el('boarding').textContent=label;
+   hand.hidden=false;el('stayHere').hidden=true;
+   if(!hand.open)hand.showModal();
+   delayed=setTimeout(()=>{el('stayHere').hidden=false},3500);
+   reset=setTimeout(cancel,45000)
+ };
+ hand.oncancel=e=>{e.preventDefault();window.stop();cancel()};
+})();
+
+</script>
+<script src="garage.js?v=24"></script><script src="play.js?v=755df80eab"></script><script>
+// Shared controller math. Stick deflection maps to radial movement, with a separate menu latch.
+const GRPadNav=(()=>{
+ function stick(x,y,dead,out){
+   x=Number.isFinite(x)?x:0;y=Number.isFinite(y)?y:0;
+   const length=Math.hypot(x,y);
+   if(length<=dead){out.x=out.y=0;return out}
+   const scale=Math.min(1,(length-dead)/(1-dead))/length;
+   out.x=x*scale;out.y=y*scale;
+   return out
+ }
+ function latch(){
+   let last=0,at=0;
+   return (mask,x=0,y=0,now=0)=>{
+     const digital=mask&61440,vertical=Math.abs(y)>=Math.abs(x);
+     const d=digital||((vertical?Math.abs(y):Math.abs(x))>(last?.39:.58)?
+        1<<(vertical?(y<0?12:13):(x<0?14:15)):0);
+     if(!d){last=at=0;return 0}
+     if(last!==d){last=d;at=now+392;return d}
+     if(now<at)return 0;
+     at=now+119;return d
+   }
+ }
+ function step(list,item,delta){
+   if(!list.length)return null;
+   const i=list.indexOf(item);
+   return list[i<0?(delta<0?list.length-1:0):(i+delta+list.length)%list.length]
+ }
+ function choose(select,amount){
+   if(!select||!amount||select.disabled||select.tagName!=='SELECT')return;
+   const choices=Array.from(select.options).filter(o=>!o.disabled&&!o.hidden);
+   const pick=step(choices,select.selectedOptions[0],amount);
+   if(pick&&pick.index!==select.selectedIndex){
+     select.selectedIndex=pick.index;
+     for(const type of ['input','change'])select.dispatchEvent(new Event(type,{bubbles:true}))
+   }
+ }
+ return {stick,latch,step,choose}
+})();
+// Standard gamepads can navigate the title without a mouse: up and down move through what is on show (the title's
+// buttons, or the open sheet's), left and right change a list or a slider, A selects and B closes a sheet.
+(()=>{
+ if(!navigator.getGamepads)return;
+ const id=k=>document.getElementById(k);
+ let previous=0,active=false,device=null,neutral=false,nextPoll=0,paused=false;
+ const menu=GRPadNav.latch(),root=document.body;
+ const shown=b=>b&&!b.disabled&&b.getClientRects().length;
+ function off(){
+   if(active){root.classList.remove('islandPad');active=false}
+   neutral=true;previous=0;menu(0)
+ }
+ function focus(b){
+   if(!b)return;
+   b.focus({preventScroll:true});b.scrollIntoView({block:'nearest',inline:'nearest'})
+ }
+ function pick(list,delta){focus(GRPadNav.step(list.filter(shown),document.activeElement,delta))}
+ const home=()=>id('resume').hidden?id('start'):id('resume');
+ function handle(input){
+   const f=document.activeElement,garage=id('studio'),a=!!(input&1),cancel=!!(input&2);
+   const ud=input&4096?-1:input&8192?1:0,lr=input&16384?-1:input&32768?1:0;
+   const tab=input&16?-1:input&32?1:0;
+   const modal=document.querySelector('dialog[open]');
+   if(garage.open){
+     if(cancel){id('dismiss').click();focus(id('garage'));return}
+     if(ud){pick([id('prevCar'),document.querySelector('#paints [aria-pressed=true]'),id('skyMode'),id('equip'),id('dismiss')],ud);return}
+     if(lr&&f===id('skyMode')){GRPadNav.choose(f,lr);return}
+     if(lr&&f?.closest('#paints')){
+       GRPadNav.step([...id('paints').children],f,lr)?.click();return
+     }
+     if(tab||lr){id((tab||lr)<0?'prevCar':'nextCar').click();return}
+     if(a&&garage.contains(f)&&f!==id('skyMode'))f.click();
+     return
+   }
+   if(modal?.classList.contains('sheet')){
+     if(cancel){modal.close();return}
+     const items=[...modal.querySelectorAll('button,select,a,input')];
+     if(ud){pick(items,ud);return}
+     if(lr&&f?.tagName==='SELECT'){GRPadNav.choose(f,lr);return}
+     if(lr&&f?.type==='range'){
+       f.value=String(Number(f.value)+lr*Number(f.step||5));
+       for(const type of ['input','change'])f.dispatchEvent(new Event(type,{bubbles:true}));return
+     }
+     if(a&&modal.contains(f)&&f.tagName!=='SELECT'&&f.type!=='range')f.click();
+     return
+   }
+   if(modal){if(cancel&&modal===id('carry'))id('closeCarry').click();return}
+   const items=[...id('front').querySelectorAll('a,button')];
+   if(ud||lr){pick(items,ud||lr);return}
+   if(cancel&&!id('newConfirm').hidden){id('newNo').click();return}
+   if(a&&id('front').contains(f))f.click();
+   else if(a)focus(home());
+ }
+ function poll(now){
+   if(paused)return;
+   requestAnimationFrame(poll);
+   if(document.hidden||now<nextPoll)return;
+   let pad;
+   try{pad=Array.from(navigator.getGamepads()||[]).find(g=>g&&g.connected!==false&&g.mapping==='standard')}
+   catch{nextPoll=now+1000;return}
+   if(!pad){if(device!==null){device=null;off()}nextPoll=now+140;return}
+   const key=pad.index+pad.id;
+   if(device!==key){device=key;off()}
+   let mask=0;
+   for(let i=0;i<16;i++)if(pad.buttons[i]?.pressed)mask|=1<<i;
+   const [x,y]=pad.axes,held=mask||Math.abs(x)>.4||Math.abs(y)>.4;
+   const edge=mask&~previous;previous=mask;
+   if(neutral){if(!held)neutral=false;return}
+   const command=(edge&4095)|menu(mask,x,y,now);
+   if(!command)return;
+   if(!active){
+     active=true;root.classList.add('islandPad');
+     if(!document.querySelector('dialog[open]'))focus(home());
+     return
+   }
+   handle(command)
+ }
+ let enabled=true;
+ try{enabled=localStorage.getItem('gr2009.externalController')!=='off'}catch{}
+ if(!enabled)return;
+ for(const name of ['keydown','pointerdown','gamepaddisconnected'])addEventListener(name,off,true);
+ addEventListener('blur',off);
+ document.addEventListener('visibilitychange',off);
+ addEventListener('pagehide',()=>{paused=true;off()});
+ addEventListener('pageshow',()=>{if(paused){paused=false;requestAnimationFrame(poll)}});
+ requestAnimationFrame(poll)
+})();
+</script>
+<script>
+// The Sheridan Tapes: the bonus chapters in Extras, with their own saves (gr2009.story.*).
+(()=>{
+ const by=k=>document.getElementById(k),more=by('storyContinue'),start=by('storyStart'),keep=by('storyKeep'),blurb=by('storyBlurb');
+ const chapters=['Back on Sheridan','Money Problems','South Division','City of Bridges','Family Business','Grand Rapids','The last track'];
+ let latest,confirming=false,hasSave=false;
+ function refresh(){
+   latest=null;hasSave=false;confirming=false;
+   for(const slot of ['auto','save'])try{
+     const raw=localStorage.getItem('gr2009.story.'+slot+'.1.street');
+     if(!raw)continue;
+     hasSave=true;
+     const file=JSON.parse(raw),s=file?.data?.rapids;
+     if(file?.version!==2||file.view!=='street'||!Number.isFinite(file.time)||file.data?.campaign!==1||
+        !Array.isArray(s?.choices)||s.choices.length>6||s.choices.some(x=>x!==1&&x!==0))continue;
+     if(!latest||file.time>=latest.time)latest={flag:slot==='auto'?'auto':'1',time:file.time,n:s.choices.length,reply:s.route?.type==='story'&&s.route.arrived};
+   }catch{}
+   const n=latest?.n||0;
+   by('storySide').textContent=n===6?'Epilogue':(n<3?'Side A':'Side B')+'  /  0'+(n+1)+' of 06';
+   blurb.textContent=latest?chapters[n]+' · '+(latest.reply?'Your crew is waiting for a reply.':n===6?'Revisit the ending and explore the city.':'Open 616 to pick up where you left off.'):
+      hasSave?'Couldn’t read this story save. You can still start over.':'Polvo comes home to a cassette on the porch. Six chapters, three endings and a shop to save.';
+   more.hidden=!latest;keep.hidden=true;
+   start.classList.toggle('storyLaunch',!latest);
+   start.innerHTML=hasSave?'New story':'Start as Polvo <span>→</span>';
+ }
+ function launch(flag){
+   try{sessionStorage.setItem('gr2009.story.resume.street',flag)}
+   catch{if(flag!=='new'||hasSave){blurb.textContent='Allow site storage to open your story.';return}}
+   window.GRLaunch?.(flag==='new'?'Heading to Sheridan…':'Opening your story…');
+   location.assign(new URL('drive.html?mode=story&driver=polvo',location.href).href);
+ }
+ more.onclick=()=>{if(latest)launch(latest.flag)};
+ keep.onclick=()=>{refresh();(latest?more:start).focus()};
+ start.onclick=()=>{
+    if(hasSave&&!confirming){
+      confirming=true;more.hidden=true;keep.hidden=false;
+      blurb.textContent='Start from chapter one? The next autosave replaces the previous story autosave. Your manual save stays safe.';
+      start.classList.add('storyLaunch');start.innerHTML='Start over <span>→</span>';keep.textContent='Go back';keep.focus();return
+    }
+    launch('new');
+ };
+ by('extras').addEventListener('open',refresh);
+ addEventListener('pageshow',refresh);
+ addEventListener('storage',e=>{if(!e.key||e.key.startsWith('gr2009.story.'))refresh()});
+ refresh();
+ // v49 links to #story open the bonus chapters in Extras.
+ if(location.hash==='#story'){by('extrasOpen').click();by('story').scrollIntoView({block:'start'});(latest?more:start).focus()}
+})();
+</script>
+<script>
+try {
+ const saved=JSON.parse(localStorage.getItem('gr2009.family.story.live')||'null');
+ if(saved?.opening||saved?.n)document.querySelector('#family small').textContent='Continue  /  '+Math.min(60,saved.n+1)+' of 60';
+}catch{}
+</script>
+</body></html>

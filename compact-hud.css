@@ -1,0 +1,456 @@
+/* Keep the view through the windscreen clear. The same buttons retain their
+   original input handlers, focus states, labels and contextual availability. */
+body.gr-hud-compact {
+  --hud-left: max(10px, env(safe-area-inset-left));
+  --hud-right: max(10px, env(safe-area-inset-right));
+  --hud-top: max(9px, env(safe-area-inset-top));
+  --hud-bottom: max(10px, env(safe-area-inset-bottom));
+  --hud-radar: 110px;
+  --hud-thumb: 54px;
+  --hud-step: calc(var(--hud-thumb) + 7px);
+  --hud-clear: 14px;
+  --hud-panel: rgba(23, 24, 23, .78);
+  --hud-border: rgba(252, 242, 216, .54);
+  --hud-paper: #fff6df;
+  --hud-type: 700 13px/1.15 'Archivo', Arial, sans-serif;
+}
+body.gr-hud-compact #radarWrap {
+  top: var(--hud-top); left: var(--hud-left); bottom: auto;
+  width: var(--hud-radar); height: var(--hud-radar);
+  border: 2px solid #211f1a;
+  box-shadow: 0 0 0 1px #f5e9cbce, 0 2px 6px #0008;
+}
+body.gr-hud-compact #vehicleHealth.streetHealth {
+  left: var(--hud-left); top: calc(var(--hud-top) + var(--hud-radar) + 5px); bottom: auto;
+  padding: 4px 6px; border: 1px solid #b9c8b490;
+  background: #14231ef0;
+}
+body.gr-hud-compact #vehicleHealthTrack { height: 4px; margin-top: 3px; }
+body.gr-hud-compact #top { position: static; }
+body.gr-hud-compact.gr-menu-street #tag {
+  position: fixed; top: var(--hud-top); right: calc(var(--hud-right) + 64px);
+  display: flex; align-items: center; min-height: 32px; padding: 4px 7px;
+  border-radius: 5px; background: var(--hud-panel);
+  font-size: 0; letter-spacing: 0; text-shadow: 0 1px 2px #000;
+}
+body.gr-hud-compact #hp {
+  width: 55px; height: 8px; margin: 0; border: 1px solid #e2d6c47d;
+  box-shadow: none; background: #3c2225;
+}
+body.gr-hud-compact #hpNum {
+  margin: 0 0 0 5px; font: var(--hud-type); font-size: 12px;
+  letter-spacing: 0; font-variant-numeric: tabular-nums;
+}
+body.gr-hud-compact #cityClock { margin-left: 7px !important; font-size: 11px !important; }
+body.gr-hud-compact #modes,
+body.gr-hud-compact.gr-menu-overhead > .tools {
+  position: fixed; top: var(--hud-top); right: var(--hud-right); left: auto;
+  max-width: none; flex-wrap: nowrap; overflow: visible;
+}
+body.gr-hud-compact #sessionButton {
+  width: 56px; height: 44px; min-height: 44px; padding: 0; border-radius: 7px;
+  font: var(--hud-type); color: var(--hud-paper); border: 1px solid var(--hud-border);
+  background: var(--hud-panel); touch-action: manipulation;
+}
+body.gr-hud-compact #crime {
+  display: flex; flex-direction: column; align-items: flex-end;
+  right: var(--hud-right); top: calc(var(--hud-top) + 47px); bottom: auto;
+  color: var(--hud-paper); font: var(--hud-type);
+  text-shadow: -1px 0 2px #142014, 1px 1px 2px #142014;
+}
+body.gr-hud-compact #cash { font: 700 14px/1.25 'Archivo',Arial,sans-serif; color: #ade093; letter-spacing: .025em; }
+body.gr-hud-compact #stars { font-size: 15px; letter-spacing: 1px; }
+body.gr-hud-compact #stars b:not(.on):not(.pending) { display: none; }
+body.gr-hud-compact #crime #wpnBox {
+  position: static; order: 2; min-width: 48px; min-height: 44px;
+  margin: 3px 0 0; justify-content: center; padding: 2px 6px;
+  border-radius: 6px; border: 1px solid var(--hud-border); background: var(--hud-panel);
+}
+body.gr-hud-compact #wpnIcon { width: 40px; height: 24px; }
+body.gr-hud-compact #wpnAmmo { font: var(--hud-type); font-size: 11px; }
+body.gr-hud-compact.gr-driving #crime #wpnBox,
+body.gr-hud-compact.gr-onfoot.gr-menu-street #speed { display: none; }
+body.gr-hud-compact.gr-menu-street #speed {
+  top: auto; right: var(--hud-right); bottom: var(--hud-bottom);
+  color: var(--hud-paper); background: var(--hud-panel); border-radius: 4px;
+  padding: 3px 6px; font: 700 18px/1.2 'Archivo',Arial,sans-serif;
+  letter-spacing: 0; font-variant-numeric: tabular-nums; text-shadow: none;
+}
+body.gr-hud-compact #speed small { margin-left: 2px; font: 700 10px/1 Arial,sans-serif; }
+body.gr-hud-compact #zone {
+  top: auto; right: auto; left: var(--hud-left); bottom: calc(var(--hud-bottom) + var(--hud-clear));
+  max-width: 75vw; font: 700 17px/1.15 'Archivo',Arial,sans-serif;
+  text-align: left; text-transform: none; text-shadow: 0 1px 3px #000, 0 0 5px #000;
+}
+body.gr-hud-compact #msg { font-size: clamp(29px, 6vw, 53px); }
+body.gr-hud-compact #sub, body.gr-hud-compact #hint {
+  width: max-content; max-width: min(86vw, 620px); white-space: normal; text-align: center;
+  font: var(--hud-type); text-shadow: 0 1px 3px black, 0 0 4px black;
+}
+body.gr-hud-compact #hint { bottom: calc(var(--hud-bottom) + var(--hud-clear) + 2px); }
+body.gr-hud-compact #sub { bottom: calc(var(--hud-bottom) + var(--hud-clear) + 25px); }
+body.gr-hud-compact .world-edge-notice, body.gr-hud-compact #raceTiming,
+body.gr-hud-compact #job {
+  top: calc(var(--hud-top) + 5px); bottom: auto; left: 50%; right: auto;
+  transform: translateX(-50%); max-width: min(45vw, 430px); white-space: normal;
+  border-width: 1px; border-radius: 4px; padding: 5px 8px; font: var(--hud-type);
+  text-align: center;
+}
+body.gr-hud-compact #area { max-width: 86vw; padding: 7px 10px; font: var(--hud-type); }
+body.gr-hud-compact #modes > #vaultBtn, body.gr-hud-compact #modes > #paceBtn,
+body.gr-hud-compact #modes > button[title^="Break nearby"],
+body.gr-hud-compact.gr-menu-overhead > .tools > button[title^="Break nearby"] {
+  position: fixed; right: var(--hud-right); bottom: calc(var(--hud-bottom) + 38px);
+  min-width: 52px; min-height: 44px; padding: 0 7px;
+  border-radius: 7px; border: 1px solid var(--hud-border); background: var(--hud-panel);
+  font: var(--hud-type); font-size: 11px;
+}
+body.gr-hud-compact #modes > button[title^="Break nearby"],
+body.gr-hud-compact.gr-menu-overhead > .tools > button[title^="Break nearby"] {
+  right: auto; left: var(--hud-left);
+}
+body.gr-hud-compact.gr-menu-overhead > header {
+  left: auto; right: calc(var(--hud-right) + 64px); top: var(--hud-top);
+  min-height: 32px; display: flex; align-items: center; padding: 4px 8px;
+  border: 0; border-radius: 4px; background: var(--hud-panel); box-shadow: none;
+}
+body.gr-hud-compact.gr-menu-overhead > .status {
+  top: var(--hud-top); left: var(--hud-left); bottom: auto;
+  max-width: min(48vw,230px); padding: 5px 8px; border-radius: 5px; background: var(--hud-panel);
+  gap: 5px; line-height: 1.2;
+}
+body.gr-hud-compact .status strong {
+  font: var(--hud-type); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+body.gr-hud-compact .status #speed { font: 600 11px/1.2 'Archivo',Arial,sans-serif; }
+body.gr-hud-compact .status #polvoPortrait { width: 27px; height: 31px; }
+body.gr-hud-compact .status #vehicleHealth { margin-top: 2px; }
+body.gr-hud-compact .status > div { min-width: 0; }
+@media (pointer:coarse), (max-width:760px), (max-width:1024px) and (max-height:500px) {
+  body.gr-hud-compact {
+    --hud-radar: clamp(71px, 19vw, 87px);
+    --hud-thumb: clamp(48px, 13vw, 57px);
+    --hud-clear: calc(var(--hud-step) + 45px);
+  }
+  body.gr-hud-compact.gr-onfoot { --hud-clear: calc(var(--hud-step) + 91px); }
+  body.gr-hud-compact #radarWrap { box-shadow: 0 0 0 1px #f5e9cbd0, 0 2px 4px #0009; }
+  body.gr-hud-compact #vehicleHealth.streetHealth { padding: 3px 5px; }
+  body.gr-hud-compact #padL, body.gr-hud-compact #padR {
+    bottom: var(--hud-bottom); gap: 0;
+  }
+  body.gr-hud-compact #padL [data-k="right"], body.gr-hud-compact #padR [data-k="gas"] { margin-left: 6px; }
+  body.gr-hud-compact #padL { left: var(--hud-left); }
+  body.gr-hud-compact #padR { right: var(--hud-right); }
+  body.gr-hud-compact .pad button,
+  body.gr-hud-compact #fightPad button {
+    width: var(--hud-thumb); height: var(--hud-thumb); min-height: 44px;
+    padding: 0; font: var(--hud-type); font-size: 11px;
+    border: 1px solid var(--hud-border); border-radius: 50%; background: var(--hud-panel);
+  }
+  body.gr-hud-compact .pad button[data-k="left"], body.gr-hud-compact .pad button[data-k="right"] { font-size: 16px; }
+  body.gr-hud-compact .pad button.on, body.gr-hud-compact #fightPad button.on { background: #756039; border-color: #ffd98d; }
+  body.gr-hud-compact #padR #touchHandbrake {
+    left: auto; right: calc(var(--hud-thumb) + 6px); bottom: var(--hud-step);
+    width: 69px; min-height: 44px; height: 44px; font-size: 10px; border-radius: 8px;
+  }
+  body.gr-hud-compact.gr-menu-street #speed { bottom: calc(var(--hud-bottom) + var(--hud-step) + 8px); }
+  body.gr-hud-compact #actBtn {
+    left: var(--hud-left); right: auto; bottom: calc(var(--hud-bottom) + var(--hud-step));
+    min-width: 64px; width: auto; height: 44px; min-height: 44px; padding: 0 8px;
+    font: var(--hud-type); font-size: 11px; border-radius: 7px; background: #433820e8;
+  }
+  body.gr-hud-compact.gr-onfoot #actBtn { bottom: calc(var(--hud-bottom) + var(--hud-step) + 48px); }
+  body.gr-hud-compact #fightPad {
+    right: var(--hud-right); left: auto; bottom: calc(var(--hud-bottom) + var(--hud-step)); gap: 3px;
+  }
+  body.gr-hud-compact #fightPad button, body.gr-hud-compact #fightPad #fpPunch, body.gr-hud-compact #fightPad #fpKick {
+    width: 45px; height: 45px; min-height: 44px; font-size: 10px;
+  }
+  body.gr-hud-compact #fightPad #fpPunch { border-color: #efad98; }
+  body.gr-hud-compact #fightPad #fpKick { border-color: #f3d78d; }
+  body.gr-hud-compact #modes > #vaultBtn, body.gr-hud-compact #modes > #paceBtn {
+    right: auto; left: var(--hud-left); bottom: calc(var(--hud-bottom) + var(--hud-step));
+    width: 64px; padding: 0 3px;
+  }
+  body.gr-hud-compact #modes > #paceBtn { left: calc(var(--hud-left) + 68px); }
+  body.gr-hud-compact #modes > button[title^="Break nearby"],
+  body.gr-hud-compact.gr-menu-overhead > .tools > button[title^="Break nearby"] {
+    bottom: calc(var(--hud-bottom) + var(--hud-step) + 48px); left: calc(var(--hud-left) + 72px);
+  }
+  body.gr-hud-compact.gr-menu-street > #indoorEntry {
+    left: auto; right: var(--hud-right); transform: none; bottom: calc(var(--hud-bottom) + var(--hud-step) + 48px);
+    max-width: min(47vw, 220px); min-height: 44px; padding: 3px 8px; font: var(--hud-type); font-size: 12px;
+  }
+  body.gr-hud-compact #zone { top: calc(var(--hud-top) + var(--hud-radar) + 38px); bottom: auto; font-size: 13px; }
+  body.gr-hud-compact .world-edge-notice, body.gr-hud-compact #raceTiming, body.gr-hud-compact #job {
+    top: calc(var(--hud-top) + var(--hud-radar) + 57px); max-width: min(84vw, 440px);
+  }
+  body.gr-hud-compact.gr-menu-overhead > .controls { left: var(--hud-left); right: var(--hud-right); bottom: var(--hud-bottom); }
+  body.gr-hud-compact .controls .arrows { grid-template-columns: repeat(3,44px); grid-template-rows: repeat(2,44px); gap: 3px; }
+  body.gr-hud-compact .controls .actions { display: grid; grid-template-columns: repeat(2,64px); gap: 4px; align-self: flex-end; align-items: end; }
+  body.gr-hud-compact .controls button {
+    min-width: 44px; min-height: 44px; height: 44px; padding: 0 3px;
+    border: 1px solid var(--hud-border); border-radius: 7px; color: var(--hud-paper);
+    background: var(--hud-panel); font: var(--hud-type); font-size: 11px;
+  }
+  body.gr-hud-compact .controls .held { background: #756039; border-color: #ffd98d; }
+  body.gr-hud-compact .controls #pace { grid-column: 1; grid-row: 2; }
+  body.gr-hud-compact .controls #enter { grid-column: 2; grid-row: 2; }
+  body.gr-hud-compact .controls #jumpFence { grid-column: 2; grid-row: 1; }
+  body.gr-hud-compact .controls #indoorEntry { grid-column: 1; grid-row: 1; }
+  body.gr-hud-compact.gr-onfoot .controls #enter:disabled { visibility: hidden; }
+  body.gr-hud-compact.gr-driving .controls #enter:disabled { opacity: .55; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  body.gr-hud-compact { --hud-radar: 66px; --hud-thumb: 48px; }
+  body.gr-hud-compact .world-edge-notice, body.gr-hud-compact #job, body.gr-hud-compact #raceTiming {
+    top: var(--hud-top); max-width: 35vw;
+  }
+  body.gr-hud-compact #zone { top: calc(var(--hud-top) + var(--hud-radar) + 33px); }
+  body.gr-hud-compact #hint { bottom: var(--hud-bottom); max-width: 37vw; }
+  body.gr-hud-compact #sub { bottom: calc(var(--hud-bottom) + 24px); max-width: 37vw; }
+}
+body.gr-pad-active #padL, body.gr-pad-active #padR, body.gr-pad-active #fightPad,
+body.gr-pad-active #actBtn, body.gr-pad-active #modes > #vaultBtn,
+body.gr-pad-active #modes > #paceBtn, body.gr-pad-active.gr-menu-overhead > .controls { display: none !important; }
+body.gr-pad-active.gr-hud-compact { --hud-clear: 6px; }
+body.gr-pad-active.gr-hud-compact.gr-menu-street #speed { bottom: var(--hud-bottom); }
+
+body.gr-pad-active #sessionPanel :is(button, input, select, summary):focus {
+  outline: 2px solid var(--gold); outline-offset: 2px;
+}
+
+/* Armed touch input uses three independent thumb targets in both HUD sizes. */
+#combatMove { display: none; }
+body.gr-touch-shooting {
+  --stick-left: max(10px, env(safe-area-inset-left));
+  --stick-right: max(10px, env(safe-area-inset-right));
+  --stick-base: max(10px, env(safe-area-inset-bottom));
+  --move-diameter: clamp(70px, 19vw, 84px);
+  --aim-diameter: clamp(62px, 16vw, 74px);
+  --stick-tools: calc(var(--stick-base) + var(--move-diameter) + 7px);
+}
+body.gr-touch-shooting #padL, body.gr-touch-shooting #padR { display: none; }
+body.gr-touch-shooting #combatMove,
+body.gr-touch-shooting #fightPad #fpKick, body.gr-touch-shooting #fightPad #fpPunch {
+  --stick-color: #f1ddad;
+  display: flex; align-items: flex-end; justify-content: center; isolation: isolate;
+  width: var(--aim-diameter); height: var(--aim-diameter); min-width: 0; min-height: 0;
+  margin: 0; padding: 0 2px 5px; box-sizing: border-box; border: 1.5px solid var(--stick-color);
+  border-radius: 50%; overflow: hidden; color: #fff7df; cursor: pointer;
+  background: radial-gradient(circle at 50% 50%, transparent 37%, #e5d7b836 38%, transparent 42%), #24231fbf;
+  box-shadow: 0 1px 4px #0009; text-shadow: 0 1px 2px #000;
+  font: 700 10px/1.1 'Archivo',Arial,sans-serif; letter-spacing: .035em;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
+}
+body.gr-touch-shooting #combatMove {
+  position: fixed; z-index: 3; left: var(--stick-left); bottom: var(--stick-base);
+  width: var(--move-diameter); height: var(--move-diameter);
+}
+body.gr-touch-shooting #fightPad {
+  right: var(--stick-right); left: auto; bottom: var(--stick-base); gap: 0;
+}
+body.gr-touch-shooting #fightPad #fpKick, body.gr-touch-shooting #fightPad #fpPunch { position: relative; }
+body.gr-touch-shooting #fightPad #fpKick { --stick-color: #f3cf84; }
+body.gr-touch-shooting #fightPad #fpPunch { --stick-color: #ffac96; margin-left: 8px; }
+body.gr-touch-shooting #combatMove::before,
+body.gr-touch-shooting #fightPad #fpKick::before, body.gr-touch-shooting #fightPad #fpPunch::before {
+  content: ''; position: absolute; z-index: -1; left: 50%; top: 50%;
+  width: 22px; height: 22px; border: 1px solid var(--stick-color);
+  border-radius: 50%; box-sizing: border-box; background: #e3d6b757; pointer-events: none;
+  transform: translate(-50%, -50%) translate(var(--stick-x, 0px), var(--stick-y, 0px));
+}
+body.gr-touch-shooting #fightPad button.stick-held, body.gr-touch-shooting #combatMove.stick-held {
+  filter: none; transform: none; box-shadow: inset 0 0 0 2px var(--stick-color), 0 1px 4px #0009;
+}
+body.gr-touch-shooting #modes > #vaultBtn, body.gr-touch-shooting #modes > #paceBtn,
+body.gr-touch-shooting #actBtn, body.gr-touch-shooting #modes > button[title^="Break nearby"],
+body.gr-touch-shooting.gr-menu-street > #indoorEntry {
+  position: fixed; z-index: 3; top: auto; bottom: var(--stick-tools); transform: none;
+  min-height: 44px; height: 44px; min-width: 0; padding: 2px 5px; box-sizing: border-box;
+  border-radius: 7px; font: 700 11px/1.15 'Archivo',Arial,sans-serif; white-space: normal;
+}
+body.gr-touch-shooting #modes > #vaultBtn, body.gr-touch-shooting #modes > #paceBtn {
+  left: var(--stick-left); right: auto; width: 65px;
+}
+body.gr-touch-shooting #modes > #paceBtn { left: calc(var(--stick-left) + 69px); }
+body.gr-touch-shooting.gr-onfoot #actBtn { left: auto; right: var(--stick-right); bottom: var(--stick-tools); width: 72px; }
+body.gr-touch-shooting #modes > button[title^="Break nearby"] {
+  left: auto; right: calc(var(--stick-right) + 76px); width: 68px;
+}
+body.gr-touch-shooting.gr-menu-street > #indoorEntry {
+  left: auto; right: var(--stick-right); bottom: calc(var(--stick-tools) + 48px); max-width: min(46vw, 200px);
+}
+@media (orientation:landscape) and (max-height:500px) {
+  body.gr-touch-shooting { --move-diameter: 64px; --aim-diameter: 60px; }
+  body.gr-touch-shooting #modes > #vaultBtn, body.gr-touch-shooting #modes > #paceBtn {
+    left: calc(var(--stick-left) + var(--move-diameter) + 8px); bottom: var(--stick-base);
+  }
+  body.gr-touch-shooting #modes > #paceBtn { left: calc(var(--stick-left) + var(--move-diameter) + 77px); }
+}
+/* A touch-capable laptop can report a fine primary pointer. Full HUD normally
+   parks its radar under the left thumb on that media query. */
+@media (min-width:761px) and (min-height:501px) {
+  body.gr-touch-shooting.gr-hud-full #radarWrap {
+    left: var(--stick-left); top: calc(max(9px, env(safe-area-inset-top)) + 48px); bottom: auto;
+    width: 120px; height: 120px;
+  }
+  body.gr-touch-shooting.gr-hud-full #vehicleHealth.streetHealth {
+    left: var(--stick-left); top: calc(max(9px, env(safe-area-inset-top)) + 174px); bottom: auto;
+  }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  body.gr-touch-shooting.gr-hud-full #vehicleHealth.streetHealth {
+    left: var(--stick-left); top: calc(max(9px, env(safe-area-inset-top)) + 71px); bottom: auto;
+  }
+}
+body.gr-touch-shooting.gr-pad-active #combatMove, body.gr-touch-shooting.gr-pad-active #fightPad { display: none !important; }
+
+/* Give the reading and its label independent columns at larger system text sizes. */
+body.gr-hud-compact #vehicleHealth, body.gr-hud-full #vehicleHealth {
+  width: max-content; max-width: calc(100vw - 26px); box-sizing: border-box;
+  font: 700 clamp(.75rem, .69rem + .2vw, .875rem)/1.25 system-ui, sans-serif;
+  letter-spacing: normal; padding: .25em .55em;
+}
+#vehicleHealth .vehicleHealthRow {
+  display: grid; grid-template-columns: minmax(0,1fr) max-content;
+  align-items: baseline; gap: .65em;
+}
+#vehicleHealth #vehicleHealthLabel { white-space: normal; text-align: start; }
+#vehicleHealth #vehicleHealthValue { white-space: nowrap; text-align: end; font-variant-numeric: tabular-nums; }
+body.gr-hud-compact .status #vehicleHealth, body.gr-hud-full .status #vehicleHealth { max-width: 100%; padding: 0; }
+@media (pointer:coarse), (max-width:760px), (max-width:1024px) and (max-height:500px) {
+  body #sessionButton, body #actBtn, body #vaultBtn, body #paceBtn, body .controls button,
+  body .pad button, body #fightPad button {
+    min-height: 44px; min-width: 44px;
+    line-height: 1.2; font-size: clamp(.75rem,.7rem + .2vw,.875rem);
+  }
+  body.gr-menu-street #actBtn[aria-label="cancel"] {
+    left: 50%; right: auto; top: auto;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 145px);
+    transform: translateX(-50%); width: max-content;
+    padding: .4em .9em; height: auto; min-height: 44px; border-radius: 8px;
+    color: #fff2d1; background: #40351df2;
+  }
+}
+body.gr-hud-compact #hpNum, body.gr-hud-full #hpNum,
+body.gr-hud-compact #crime #cash, body.gr-hud-full #crime #cash {
+  font-family: 'Archivo', system-ui, sans-serif;
+  font-size: clamp(.80rem,.77rem + .18vw,.95rem); line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+@media (pointer:coarse), (max-width:760px), (max-width:1024px) and (max-height:500px) {
+  body.gr-hud-full #padR #touchHandbrake { min-height: 44px; }
+}
+@media (max-width:420px) and (orientation:portrait) {
+  body.gr-hud-full .pad button[data-k] {
+    width: clamp(48px,15vw,62px); height: clamp(48px,15vw,62px);
+  }
+  body.gr-hud-full #padR #touchHandbrake { width: 78px; height: 44px; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  body.gr-menu-street #actBtn[aria-label="cancel"] { bottom: max(12px,env(safe-area-inset-bottom)); }
+}
+
+/* Give replies exclusive use of the subtitle band. Movement stays available. */
+body.gr-choosing #sub, body.gr-choosing #saLookBase { visibility: hidden; }
+body.gr-choosing #crewReplyBox {
+  box-sizing: border-box;
+  max-height: 56vh;
+  overflow-y: auto;
+  bottom: calc(max(10px,env(safe-area-inset-bottom)) + 38px);
+}
+body.gr-choosing.sa-touch #crewReplyBox {
+  bottom: calc(max(10px,env(safe-area-inset-bottom)) + 188px);
+  max-width: min(94vw,530px);
+}
+@media (orientation:landscape) {
+  body.gr-choosing.sa-touch #crewReplyBox {
+    left: calc(max(10px,env(safe-area-inset-left)) + 144px);
+    right: calc(max(10px,env(safe-area-inset-right)) + 200px);
+    width: auto;
+    transform: none;
+    margin: auto;
+    bottom: max(12px,env(safe-area-inset-bottom));
+    max-height: 66vh;
+  }
+}
+@media (orientation:landscape) and (max-width:690px) {
+  body.gr-choosing.sa-touch #crewReplyBox {
+    left: 124px;
+    right: 14px;
+    padding: 6px;
+  }
+  body.gr-choosing.sa-touch :is(#fightPad,#padR,#actBtn,#modes > #vaultBtn,#modes > #footDuck) { visibility:hidden; }
+}
+@media (orientation:portrait) {
+  body.sa-touch.sa-foot #sub { bottom: calc(max(10px,env(safe-area-inset-bottom)) + 332px); }
+}
+@media (orientation:landscape) {
+  body.sa-touch.sa-foot #sub { bottom: calc(max(10px,env(safe-area-inset-bottom)) + 104px); max-width:40vw; }
+}
+
+/* Thumbstick layout for touch screens (scripts/sa_feel_page.js). The stick takes the lower left;
+   every action sits under the right thumb. */
+#saStick { position: fixed; z-index: 1; left: 0; bottom: 0; width: 44vw; height: 62vh; display: none;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+body.sa-touch #saStick:not([hidden]) { display: block; }
+#saBase { position: absolute; left: calc(max(10px, env(safe-area-inset-left)) + 66px);
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 8px); top: auto;
+  width: clamp(104px, 27vh, 132px); aspect-ratio: 1; border-radius: 50%; box-sizing: border-box;
+  transform: translate(-50%, 0); pointer-events: none;
+  border: 1.5px solid rgba(252, 242, 216, .5); background: radial-gradient(circle, rgba(23,24,23,.2) 0 55%, rgba(23,24,23,.5) 100%);
+  box-shadow: 0 1px 5px #0008; }
+#saStick.held #saBase { transform: translate(-50%, -50%); border-color: #ffd98d; }
+#saKnob { position: absolute; left: 50%; top: 50%; width: 42%; aspect-ratio: 1; border-radius: 50%;
+  transform: translate(-50%, -50%); background: rgba(245, 233, 203, .62); border: 1px solid #fff6df;
+  box-shadow: 0 1px 4px #000a; }
+body.sa-touch #padL, body.sa-touch #modes > #paceBtn, body.sa-touch #combatMove { display: none !important; }
+body.sa-touch.sa-foot #padR [data-k="gas"], body.sa-touch.sa-foot #padR [data-k="brake"] { display: none !important; }
+body.sa-touch.sa-foot #padR #touchHandbrake {
+  position: static !important; width: 64px !important; height: 64px !important; min-height: 44px;
+  border-radius: 50% !important; font-size: 11px !important; border-color: #9fd6ff !important; }
+body.sa-touch.sa-foot #modes > #vaultBtn {
+  position: fixed !important; z-index: 3; left: auto !important; top: auto !important;
+  right: calc(max(10px, env(safe-area-inset-right)) + 72px) !important;
+  bottom: max(10px, env(safe-area-inset-bottom)) !important;
+  width: 56px !important; height: 56px !important; min-width: 0; padding: 0 2px !important;
+  border-radius: 50% !important; font-size: 10px !important; white-space: normal; line-height: 1.05; }
+body.sa-touch.sa-foot #fightPad { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 72px) !important; }
+body.sa-touch #actBtn {
+  left: auto !important; right: max(10px, env(safe-area-inset-right)) !important;
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 128px) !important; }
+body.sa-touch.gr-touch-shooting #fightPad { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 72px) !important; }
+body.sa-touch.gr-touch-shooting #padR { display: flex !important; }
+body.sa-touch.gr-touch-shooting.sa-foot #actBtn { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 150px) !important; }
+body.sa-touch #modes > button[title^="Break nearby"] {
+  left: auto !important; right: calc(max(10px, env(safe-area-inset-right)) + 84px) !important;
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 128px) !important; }
+@media (orientation: portrait) { #saStick { height: 42vh; width: 56vw; } }
+body.sa-touch.sa-foot #modes > #footDuck {
+  position: fixed !important; z-index: 3; left: auto !important; top: auto !important;
+  right: calc(max(10px, env(safe-area-inset-right)) + 134px) !important;
+  bottom: max(10px, env(safe-area-inset-bottom)) !important;
+  width: 56px !important; height: 56px !important; min-width: 0; padding: 0 2px !important;
+  border-radius: 50% !important; font-size: 10px !important; white-space: normal; line-height: 1.05; }
+body.bike-boost #speed { color: #ffd98d; text-shadow: 0 0 8px #ffb84a; }
+/* The camera stick (Pause, Controls, "Camera stick"). Its zone is the lower right of the view and lies
+   under the buttons; the ring rests just left of them and jumps to wherever the thumb comes down. */
+#saLook { position: fixed; right: 0; bottom: 0; width: 52vw; height: 62vh; display: none;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+body.sa-touch #saLook:not([hidden]) { display: block; }
+#saLookBase { position: absolute; left: auto; top: auto;
+  right: calc(max(10px, env(safe-area-inset-right)) + 208px);
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 8px);
+  width: clamp(92px, 24vh, 118px); aspect-ratio: 1; border-radius: 50%; box-sizing: border-box;
+  pointer-events: none; border: 1.5px dashed rgba(252, 242, 216, .42);
+  background: radial-gradient(circle, rgba(23,24,23,.14) 0 55%, rgba(23,24,23,.4) 100%); box-shadow: 0 1px 5px #0006; }
+body.sa-touch:not(.sa-foot) #saLookBase { right: calc(max(10px, env(safe-area-inset-right)) + 146px); }
+#saLook.held #saLookBase { transform: translate(-50%, -50%); border-style: solid; border-color: #ffd98d; }
+#saLookKnob { position: absolute; left: 50%; top: 50%; width: 40%; aspect-ratio: 1; border-radius: 50%;
+  transform: translate(-50%, -50%); background: rgba(245, 233, 203, .5); border: 1px solid #fff6df;
+  box-shadow: 0 1px 4px #000a; }
+#saLookKnob::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; border: 1.5px solid rgba(23,24,23,.55); }
+@media (orientation: portrait) { #saLook { height:max(42vh,345px); width: 44vw; }
+  #saLookBase, body.sa-touch:not(.sa-foot) #saLookBase { right: calc(max(10px, env(safe-area-inset-right)) + 8px); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 202px); }
+}

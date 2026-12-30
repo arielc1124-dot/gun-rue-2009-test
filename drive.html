@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="stream-data.js?v=00d413dacc"></script><link rel="stylesheet" href="drive-head.css?v=0a0e3cd9e7">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="island.json">
+<link rel="apple-touch-icon" href="island-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gun Rue 2009">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d1622">
+<title>Gun Rue 2009 · Free Roam</title>
+<meta name="description" content="Explore Grand Rapids as Polvo or Vivek, on foot or by car, with eight original radio stations.">
+<link rel="stylesheet" href="compact-hud.css"><link rel="stylesheet" href="phone-ui.css"><link rel="stylesheet" href="drive.css?v=15e60c31d6">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48"><link rel="stylesheet" href="mobile.css"><script src="phone-web.js" defer></script><link rel="preload" href="data/blocks-signs.json?v=b8fb2b7f3f" as="fetch" crossorigin>
+<link rel="preload" href="data/blocks-fronts.json?v=26b4f2cc18" as="fetch" crossorigin>
+<link rel="preload" href="data/shop-walks.json?v=0fde4457b3" as="fetch" crossorigin>
+<link rel="preload" href="data/place-board-posts.json?v=5b7e0c7798" as="fetch" crossorigin>
+<link rel="preload" href="data/street-scenes.json?v=53700b60cd" as="fetch" crossorigin>
+<link rel="preload" href="data/freeway-barriers.json?v=bb76f86b4d" as="fetch" crossorigin>
+<link rel="preload" href="data/hall-roads.json?v=11127970b6" as="fetch" crossorigin>
+<link rel="preload" href="data/paper-map.json?v=0b24c1a049" as="fetch" crossorigin>
+<link rel="preload" href="data/downtown-clearance.json?v=d235d0745a" as="fetch" crossorigin>
+<link rel="preload" href="data/start-points.json?v=b26257fb8e" as="fetch" crossorigin>
+<link rel="preload" href="data/airport-fixtures.json?v=de2a15870f" as="fetch" crossorigin>
+<link rel="preload" href="data/harbor-clearance.json?v=c36d289015" as="fetch" crossorigin>
+<link rel="preload" href="data/river-stretches.json?v=b5409a0a56" as="fetch" crossorigin>
+<link rel="preload" href="data/wyoming-district.json?v=d39948f2cc" as="fetch" crossorigin>
+<link rel="preload" href="data/harbor-shore.json?v=d8a4c89b19" as="fetch" crossorigin>
+<link rel="preload" href="data/places-division.json?v=579cbc713d" as="fetch" crossorigin>
+<link rel="preload" href="data/places-wyoming.json?v=8d40358cb7" as="fetch" crossorigin>
+<link rel="preload" href="data/places-28th-street.json?v=4268eb7218" as="fetch" crossorigin>
+<link rel="preload" href="data/places-cedar-works.json?v=76c4f80370" as="fetch" crossorigin>
+<link rel="preload" href="data/places-burlingame.json?v=a570cefbc7" as="fetch" crossorigin>
+<link rel="preload" href="data/places-clyde-park.json?v=061cf9186a" as="fetch" crossorigin>
+<link rel="preload" href="data/footstep-foley.json?v=ac6834bd4b" as="fetch" crossorigin>
+<link rel="preload" href="street-world-geography.js?v=909b8d7057" as="script">
+<link rel="preload" href="street-simulation.js?v=864ae0d574" as="script">
+<link rel="preload" href="street-vehicles-and-audio.js?v=dcaae18096" as="script">
+<link rel="preload" href="street-characters.js?v=170bd02f30" as="script">
+<link rel="preload" href="street-interface.js?v=e41ae63907" as="script">
+<link rel="preload" href="follow.js?v=659e8234c8" as="script">
+<link rel="preload" href="street-world-rendering.js?v=308a1cee58" as="script">
+<link rel="preload" href="drive.js?v=f4f53309dc" as="script">
+</head>
+<body>
+<canvas id="gl" aria-label="3D view of Grand Rapids"></canvas>
+<div id="fx"></div>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="hud" id="top">
+  <div id="tag">GUN RUE 2009<small>Rafael “Polvo” Delgado · City preview</small><span id="hp" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="hpFill"></i></span><b id="hpNum">100</b><time id="cityClock" style="font:600 13px system-ui;color:#f4ead8;margin-left:8px" aria-label="City time"></time></div>
+  <div id="modes" role="group" aria-label="Time, weather and start point">
+    <label for="startSel" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Start point</label>
+    <button id="vaultBtn" title="Jump, vault or climb (Q)" hidden>Jump / climb</button><button id="footDuck" title="Crouch or take cover. Dive while swimming (X)" hidden>Crouch</button><button id="paceBtn" hidden aria-label="Change on-foot pace">Pace · Jog</button><select id="startSel"></select>
+    <button data-mode="sunset" aria-pressed="true">Sunset</button>
+    <button data-mode="noon" aria-pressed="false">Noon</button>
+    <button data-mode="night" aria-pressed="false">Night</button>
+    <button data-mode="winter" aria-pressed="false">Winter</button>
+    <button id="camBtn" aria-pressed="false">Overview</button>
+    <button id="devBtn" aria-pressed="false" title="Developer camera: fly over the city (` key)">Dev cam</button>
+    <button id="resBtn" aria-pressed="false">Retro pixels</button>
+    <button id="resetBtn">Reset start</button>
+    <button id="radioButton" aria-expanded="false" aria-controls="radioPanel">Radio</button><button id="sndBtn" aria-pressed="true">Sound</button>
+  </div>
+</div>
+<section id="radioPanel" hidden aria-label="Background music">
+      <div><strong>Radio</strong><button id="radioClose" aria-label="Close radio">×</button></div>
+      <p id="songTitle" aria-live="polite"></p><label>Station <select id="stationSelect"><option value="">All stations · Shuffle</option></select></label>
+      <div><button id="musicToggle">Pause music</button><button id="radioNext">Next track</button></div>
+      <label>Music volume <input id="musicVolume" type="range" min="0" max="100"></label></section>
+<div class="hud" id="radarWrap" title="Open the map (M)"><canvas id="radar" width="240" height="240" aria-label="Radar map. Select or press M to open the full map"></canvas></div>
+<div id="bigmap" role="dialog" aria-modal="true" aria-label="City map"><canvas id="bigmapC"></canvas><div class="bmhead">GRAND RAPIDS<small>PAUSED · MAP<span id="propertyKey" hidden> · Teal houses: future properties</span></small></div><div id="bmTrip"><div><select id="bmPlace" aria-label="Drive to a destination"><option value="">Directions</option></select><button id="bmCancel" hidden aria-label="Clear directions">Clear</button></div><output aria-live="polite"></output></div><button id="bmAtlas" aria-pressed="false">Island map</button><button id="bmClose">Close (M)</button><div id="bmZoom"><button id="bmIn" aria-label="Zoom in">+</button><button id="bmOut" aria-label="Zoom out">−</button><button id="bmMe" aria-label="Back to you">◎</button></div><div class="bmhelp"><a style="color:inherit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · M or Esc: close · Scroll or + / −: zoom · Drag or arrow keys: move · Space: back to you</div></div>
+<div id="focusEdge" hidden aria-hidden="true"></div>
+<button id="focusDrive" type="button" aria-label="Driver Focus, slow time and make tighter turns while driving" title="Shift to slow time · Steer hard for tight turns · Drive to recharge" aria-pressed="false" aria-keyshortcuts="Shift" hidden>
+ <svg viewBox="0 0 28 28" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+  <path d="M9 4a11 11 0 1 1-5.7 13M2 9h7M0 13h6M13 1h5m-2.5 0v3"/><path d="M15.5 8v7l5 2.8" stroke-linecap="round"/>
+ </svg>
+ <span><b>Focus</b><output aria-live="off">6.0s</output></span><kbd>Shift</kbd><em><i></i></em>
+</button>
+
+<button id="indoorEntry" hidden></button><div class="hud" id="zone" aria-live="polite"></div>
+<div id="vehicleHealth" class="streetHealth" hidden role="meter" aria-label="Vehicle health" aria-valuemin="0" aria-valuemax="100"><div class="vehicleHealthRow"><b id="vehicleHealthLabel" data-short="Car">Vehicle health</b><b id="vehicleHealthValue"></b></div><i id="vehicleHealthTrack" aria-hidden="true"><i id="vehicleHealthFill"></i><i id="vehicleHealthLoss"></i></i></div>
+<div id="footCondition" hidden></div><div class="hud" id="speed">0<small>MPH</small></div>
+<div class="hud" id="crime"><div id="cash">$00000250</div><div id="stars" aria-label="Wanted level"><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b></div></div>
+<div class="hud" id="msg" aria-live="assertive"></div><div class="hud" id="sub" aria-live="polite"></div><div class="hud" id="hint"></div><div class="hud" id="job" role="status"></div>
+<button id="actBtn" aria-label="Steal this car">STEAL</button>
+<div id="fightPad"><button id="fpBlock" aria-label="Block">BLOCK</button><button id="fpKick" aria-label="Kick">KICK</button><button id="fpPunch" aria-label="Punch">PUNCH</button></div>
+<div id="hurt"></div>
+<div class="hud" id="area" role="status"><span id="areaLabel">Loading this part of town…</span> <button id="tileRetry" hidden>Retry tile</button></div><div id="assetNotice" role="alert" hidden></div>
+<div class="hud" id="help">On foot: Q jumps, climbs low ledges or vaults fences. X crouches by cover or dives while swimming. Guard + punch to grab, then punch to finish. Drive: W / ↑ gas · S / ↓ brake, hold for reverse · A / D or ← / → steer · Space: handbrake · F or Enter: get out / get in (walk up to a parked car to steal it) · On foot: Left Alt to walk, release to jog, Space or Shift to sprint, Q to hurdle a low obstacle · J or click: punch (keep tapping for combos) · K or right-click: kick · hold L: block · Tab: weapon wheel (1-6 quick pick, mouse wheel cycles) · With a gun: hold K or right-click to aim and lock on, J or click to fire · H: horn · V: change car · M: map · C: overview camera · R: back to start point · Rapid Respray (pink) loses the cops · Y / N: answer or brush off a passer-by who says hi</div>
+<div class="pad" id="padL"><button data-k="left" aria-label="Steer left">◀</button><button data-k="right" aria-label="Steer right">▶</button></div>
+<div class="pad" id="padR"><button data-k="hand" id="touchHandbrake" aria-label="Handbrake">HANDBRAKE</button><button data-k="brake" aria-label="Brake and reverse">BRAKE</button><button data-k="gas" aria-label="Gas">GAS</button></div>
+
+<dialog id="grip" aria-label="Touch layout">
+ <div class="gripTools">
+  <div class="gripRow">
+   <button type="button" id="gripBack">Cancel</button>
+   <span class="gripTabs"><button id="gripDrive" aria-pressed="true">Car</button><button id="gripWalk" aria-pressed="false">Foot</button></span>
+   <button id="gripDefault">Reset</button>
+   <button id="gripSave">Apply</button>
+  </div>
+  <div class="gripRow">
+   <button type="button" id="gripSize" title="Cycle control size">Size · M</button>
+   <button type="button" id="gripTint" title="Cycle control opacity">100%</button>
+   <button type="button" id="gripFlip" aria-pressed="false">Swap pedals</button>
+  </div>
+ </div>
+ <div id="gripTip" role="status">Drag the stick or buttons</div>
+ <div id="gripDemo"></div>
+</dialog>
+
+<div id="mooring" role="group" aria-label="Buck Creek Marina" hidden></div>
+
+<div id="load">
+ <div class="trip">
+   <div class="tripRoute"><strong>616</strong><span>Gun Rue 2009</span><b id="bootCrew"></b></div>
+   <h1>FREE ROAM</h1>
+   <h2 id="bootDest">Grand Rapids</h2>
+   <div class="loadLine"><b id="bootStage">01 / 05</b><p id="loadMsg" role="status">Opening game files…</p></div>
+   <div id="bar" role="progressbar" aria-label="Startup progress" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+   <div class="readout"><div class="segments" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><span id="bootBytes"></span></div>
+   <p id="driveTip"></p>
+   <p id="bootWait" hidden></p>
+   <div id="loadActions" role="group" aria-label="Startup options"><button type="button" id="bootRetry" aria-describedby="loadMsg driveTip" hidden>Retry</button><a href="./">Main menu</a></div>
+ </div>
+</div>
+
+<script src="boot.js?v=df7d7b5c03"></script>
+<script src="store.js?v=a6b9bdc371"></script>
+<script src="runtime-core.js?v=255c3ecbd4"></script>
+<script src="runtime-report.js?v=fd05950cc0"></script>
+<script src="input-trace.js?v=55251b9d9e"></script>
+<script id="grManifest" type="application/json">{"data":[["blocks-signs","data/blocks-signs.json?v=b8fb2b7f3f",273771],["blocks-fronts","data/blocks-fronts.json?v=26b4f2cc18",76280],["shop-walks","data/shop-walks.json?v=0fde4457b3",60763],["place-board-posts","data/place-board-posts.json?v=5b7e0c7798",29734],["street-scenes","data/street-scenes.json?v=53700b60cd",28692],["freeway-barriers","data/freeway-barriers.json?v=bb76f86b4d",134199],["hall-roads","data/hall-roads.json?v=11127970b6",30950],["paper-map","data/paper-map.json?v=0b24c1a049",45357],["downtown-clearance","data/downtown-clearance.json?v=d235d0745a",36912],["start-points","data/start-points.json?v=b26257fb8e",22417],["airport-fixtures","data/airport-fixtures.json?v=de2a15870f",51655],["harbor-clearance","data/harbor-clearance.json?v=c36d289015",32169],["river-stretches","data/river-stretches.json?v=b5409a0a56",34606],["wyoming-district","data/wyoming-district.json?v=d39948f2cc",99510],["harbor-shore","data/harbor-shore.json?v=d8a4c89b19",21476],["places-division","data/places-division.json?v=579cbc713d",19987],["places-wyoming","data/places-wyoming.json?v=8d40358cb7",158538],["places-28th-street","data/places-28th-street.json?v=4268eb7218",125558],["places-cedar-works","data/places-cedar-works.json?v=76c4f80370",27993],["places-burlingame","data/places-burlingame.json?v=a570cefbc7",24615],["places-clyde-park","data/places-clyde-park.json?v=061cf9186a",89280],["footstep-foley","data/footstep-foley.json?v=ac6834bd4b",216688]],"scripts":["street-world-geography.js?v=909b8d7057","street-simulation.js?v=864ae0d574","street-vehicles-and-audio.js?v=dcaae18096","street-characters.js?v=170bd02f30","street-interface.js?v=e41ae63907","follow.js?v=659e8234c8","street-world-rendering.js?v=308a1cee58","drive.js?v=f4f53309dc"],"workers":{"navWorker":"nav-worker.js?v=246647a796"}}</script>
+<script src="loader.js?v=d48532006d"></script>
+</body>
+</html>

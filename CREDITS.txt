@@ -1,0 +1,34 @@
+Gun Rue 2009 · v57 web build
+
+Friends & Family adapts the owner-supplied story and design bible, Draft 04. Campaign key illustrations were made with OpenAI image generation.
+
+Polvo and the named crew use Ariel's Grand Rapids crew character pack. The new walk, jog, sprint and hurdle cycles are original to this patch.
+
+Pedestrian characters, accessories and underlying animations by Cordatix (https://cordatix.itch.io), used under the Cordatix asset licence. They ship inside this game only.
+
+Ford Museum and Ah-Nab-Awen Park update
+Building outline and pedestrian route data © OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright
+Concrete Floor 02 and Brick Pavement 04 by Poly Haven, CC0. https://polyhaven.com
+Official portrait by David Hume Kennerly, 1974, U.S. government work. National Archives 530680. https://commons.wikimedia.org/wiki/File:Gerald_Ford_presidential_portrait.jpg
+Type by DejaVu. Source and attribution details are included in the source package.
+Grand Rapids 2009 Original Radio. Original synthesized soundtrack from Ariel’s Dots project. Eight fictional stations, 16 stereo instrumental tracks.
+Spoken lines (phone calls, passer-by responses and radio station IDs) are original scripts rendered offline with the Flite speech synthesizer (Carnegie Mellon University, BSD-style licence, http://www.festvox.org/flite/) through FFmpeg and Rubber Band.
+Street conversations (79 walk-up and overheard exchanges, with Polvo's replies) are original scripts with recordings from Ariel's voiced encounter pack: twelve synthetic preset voices plus one for Polvo, listed in content/street-voice-cast.json.
+
+FICTIONAL HOUSES (Diamond cottage and Wealthy duplex)
+Original low-poly exterior geometry in a period Grand Rapids style, textures shared with the existing game, and fictional interior layouts. They are not surveys of actual homes. No listing photos or aerial pixels are in the playable build.
+General references:
+- Street context: Michigan 2009 NAIP Imagery, https://imagery.michigan.gov/server/rest/services/Michigan_NAIP_2009/ImageServer
+- Streetscape context: Grand Rapids Historic Preservation Commission, https://www.grandrapidsmi.gov/media/20zdrwgt/hpc-guidelines-book-2025.pdf
+
+EASTOWN / WEALTHY STREET EXTERIOR UPDATE
+Original game geometry and signage. Visual references are not bundled as textures.
+- Billy's Lounge, 1437 Wealthy: official address, https://billyslounge.com/ ; storefront photos, https://onthegrid.city/grand-rapids/eastown/billys-lounge
+- McKendree facade, 1441 Wealthy: https://www.eastown.org/about ; historic McKendree Silver Works and 2010 Chez Olga opening, https://rapidgrowthmedia.com/olga0701/
+- Placement and frontage: OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright ; aerial reference, https://imagery.michigan.gov/server/rest/services/Michigan_NAIP_2009/ImageServer
+
+JOHN BALL ZOO (2009 LAYOUT)
+Original game geometry and signage; exhibit names as the zoo used them, without sponsors. Layout from OpenStreetMap contributors (footways, buildings, the Monkey Island pond and exhibit points), ODbL 1.0, https://www.openstreetmap.org/copyright ; the 2008-09 exhibits from published visitor accounts and the zoo's history (notes in content/zoo/RESEARCH.md). No photographs are bundled.
+
+LAKE SHORE (River Mouth Terminal, Harbor Drive)
+Fictional harbor, terminal, ship and company names; original geometry. Concept from Ariel's island and airport handoff.
