@@ -19442,6 +19442,7 @@ function crimeUpdate(dt) {
   hpUpdate(dt);
   if (!CARS || car.waiting) { drawCrimeHUD(); return; }
   GRPolice.update(dt);
+  globalThis.GRRadioNews?.tick(dt);
   CR.intro=true;
   if (CR.pendingProp && Math.hypot(car.x - CR.pendingProp.x, car.z - CR.pendingProp.z) > 6) { addProp(CR.pendingProp); CR.pendingProp = null; }
   if (CR.busted > 0) {
@@ -29571,6 +29572,7 @@ function wantedSet(n, why) {
   const was = CR.wanted; n = Math.max(0, Math.min(GRSandbox.maxStars, n | 0));   // v50 (WS3): 3 stars, 5 in Sandbox
   if (n === was) return false;
   CR.wanted = n; glog('wanted', was, n, why || ''); GRPolice.onWanted(was, n, why);
+  globalThis.GRRadioNews?.wanted(was, n, why);
   if (n === 0) grpdStandDown();
   return n > was;
 }
@@ -32968,6 +32970,433 @@ const GRCrewStance=(()=>{
   }
   return {apply,looks,spin};
 })();
+// The nine-station radio, part 1: one station that is always on the air. It decides what plays and keeps time, but
+// makes no sound itself. Part 2 (dial.js) owns nine of these and calls tick() every frame; part 3 (player.js) plays them.
+// Clips are in src/data/radio-stations.json: `block`, `hours`, `cue` and `event` decide when one may play, and `leads`
+// marks a break that introduces a song, with the style of song it promises ("any" for no style in particular).
+const GRRadioStation=(()=>{
+  // Silence between two clips, and how early the next one is chosen so that its file can be loaded in time (seconds).
+  const GAP=.12,LOOK_AHEAD=20;
+  // When a list starts again, this share of it, the part heard last, has to wait.
+  const REST=.5;
+  const mod=(a,n)=>(a%n+n)%n;
+  // Whether it is between the two hours of a span. The second may lie past midnight, as in [18,6].
+  const inHours=(hour,[a,b])=>mod(hour-a,24)<b-a+(b<a?24:0);
+  // Without the guests: "Big Coupon ft. My Cousin" and "Big Coupon vs Division Dre" are Big Coupon.
+  const lead=item=>(item?.artist||'').split(/ (?:ft\.|feat\.|vs\.?|&) /)[0];
+  // The ones that pass the test, or all of them if none does.
+  const prefer=(list,test)=>{const some=list.filter(test);return some.length?some:list;};
+  const random=seed=>()=>{ // mulberry32: small, seedable, good enough to shuffle songs
+    seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);
+    t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;
+  };
+
+  return class Station{
+    #info;#items;#rng;
+    #played=new Set();     // ids, until everything that could play has played
+    #recent=new Map();     // kind -> its clips by id, in the order they were chosen last
+    #greeted=new Set();    // clips with hours that have already played in this stretch of them
+    #news=new Map();       // story event -> true while its flash still has to go out
+    #plan=[];              // kinds still to come in this round
+    #cues=[];              // breaks that still have to announce the day or the night
+    #featured=[];          // the rest of the opening run
+    #opening=false;        // the clip that is up next belongs to it
+    #opened=false;
+    #period='';            // 'day' or 'night', or '' if the station has no night
+    #promised='';          // style of the song the host has just introduced, until a song begins
+    current=null;          // the clip on the air, or null if the station has nothing to play
+    upcoming=null;         // the next one, once chosen
+    started=0;             // radio time at which the current clip began
+    serial=0;              // goes up by one with every new clip
+
+    constructor(id,info,seed=Math.random()*2**32){
+      this.id=id;this.#info=info;this.#rng=random(seed|0);
+      this.name=info.name;this.genre=info.genre;this.color=info.color;
+      this.#items=info.items;
+    }
+    get size(){return this.#items.length;}
+
+    // Puts the station on the air partway through a clip, as if it had been running all along.
+    goOnAir(now,hour){
+      this.#period=this.#periodAt(hour);
+      this.#promised='';this.#cues=[];this.#plan=[];this.#featured=[];this.upcoming=null;
+      this.#begin(this.#choose(hour),now);
+      if(this.current)this.started-=this.#rng()*.7*this.current.seconds;
+    }
+    // The first time in a session that somebody tunes in: the station's opening run, from the first second.
+    // False if it has none, or if it was heard already.
+    firstTune(now,hour){
+      if(this.#opened)return false;
+      const run=(this.#info.openers||[]).flatMap(id=>this.#with('id',id));
+      if(!run.length)return false;
+      this.goOnAir(now,hour);
+      this.#opened=true;this.#cues=[];this.#promised='';this.upcoming=null;
+      this.#plan=this.#newPlan().filter(kind=>kind!=='song');   // the host is next after it
+      this.#featured=run;
+      this.#begin(this.#choose(hour),now);
+      return true;
+    }
+    // The clock jumped: a loaded game, a night's sleep, a retried mission. If it is now the other half of the day,
+    // that half is already on the air, without a change of host.
+    jumpTo(now,hour){
+      if(this.#featured.length)return;
+      if(this.#periodAt(hour)!==this.#period||this.#cues.length||[this.current?.kind,this.upcoming?.kind].includes('cue'))
+        this.goOnAir(now,hour);
+      this.#recheck(hour);
+      if(this.current?.hours&&!inHours(hour,this.current.hours))this.skip(now);
+    }
+    // Moves on whenever the current clip has ended.
+    tick(now,hour){
+      if(!this.#items.length)this.current=this.upcoming=null;
+      else if(!this.current)this.#begin(this.#choose(hour),now);
+      const limit=this.serial+2000;
+      while(now>=this.#end()){
+        const at=this.serial<limit?this.#end():now;   // the clock ran on for days: carry on from here
+        this.#recheck(hour);
+        const next=this.upcoming||this.#choose(hour);
+        this.upcoming=null;this.#begin(next,at);
+      }
+      if(!this.upcoming&&this.#end()-now<LOOK_AHEAD)this.upcoming=this.#choose(hour);
+    }
+    position(now){return this.current?Math.max(0,now-this.started):0;}
+    // The clip has been heard up to this second: that is now its position.
+    follow(now,position){if(this.current&&position>=0&&position<Infinity)this.started=now-position;}
+    // Whether the opening run is still to come.
+    get premiere(){return !this.#opened&&!!this.#info.openers?.length;}
+    // Ends the current clip now.
+    skip(now){if(this.current)this.started=now-this.current.seconds-GAP;}
+    // Corrects a length, in case a file was replaced after the list was made.
+    setLength(id,seconds){for(const item of this.#with('id',id))item.seconds=seconds;}
+    // Takes a clip off the station, for a file that cannot be played.
+    removeItem(id){
+      this.#items=this.#items.filter(item=>item.id!==id);
+      this.#featured=this.#featured.filter(item=>item.id!==id);
+      if(this.upcoming?.id===id){this.#putBack();this.upcoming=null;}
+    }
+
+    // Unlocks the news flash of a story event. It goes out after the current clip, then joins the ordinary news.
+    // False if there is no such flash or it was already out.
+    unlockNews(event){
+      if(this.#news.has(event)||!this.#with('event',event).length)return false;
+      this.#news.set(event,true);this.#putBack();
+      return true;
+    }
+    unlockedNews(){return [...this.#news.keys()];}
+    // Events whose flash has not been on the air yet, in the order they go out.
+    waitingNews(){return [...this.#news.keys()].filter(event=>this.#news.get(event)&&this.#with('event',event).length);}
+    // For a loaded save: exactly these events have happened, and only the waiting ones are still announced.
+    setUnlockedNews(events,waiting){
+      const list=x=>Array.isArray(x)?x.filter(e=>typeof e==='string'):[];
+      if(this.upcoming?.event)this.upcoming=null;
+      const wait=list(waiting);
+      this.#news=new Map(list(events).map(event=>[event,wait.includes(event)]));
+      if(this.waitingNews().length)this.#putBack();
+      const flash=this.current?.event;
+      if(flash&&(this.#news.get(flash)??true))this.current=null;   // it still has to wait for its event or its turn
+    }
+
+    #end(){return this.started+(this.current?this.current.seconds:Infinity)+GAP;}
+    #with(key,value){return this.#items.filter(item=>item[key]===value);}
+    #periodAt(hour){return !this.#info.night?'':inHours(hour,this.#info.night)?'night':'day';}
+    #begin(item,at){
+      this.current=item;this.started=at;this.serial++;
+      if(!item)return;
+      if(item.event)this.#news.set(item.event,false);
+      // "Here's a song": it plays before the ads.
+      if(item.leads){this.#plan.unshift('song');this.#promised=item.leads;}
+    }
+    // What was chosen early may have run out of its hours by the time it should start, or a change of host is due first.
+    #recheck(hour){
+      const next=this.upcoming;
+      if(next&&!this.#opening&&(next.hours&&!inHours(hour,next.hours)||this.#periodAt(hour)!==this.#period&&!this.#promised))this.#putBack();
+    }
+    // Something else goes first, so the clip that was already chosen goes back and keeps its turn. A change of host and
+    // a flash that is still waiting stay where they are.
+    #putBack(){
+      const next=this.upcoming;
+      if(!next||next.kind==='cue'||next.event&&this.#news.get(next.event))return;
+      this.#played.delete(next.id);this.#greeted.delete(next.id);
+      this.#plan.unshift(next.kind);this.upcoming=null;
+    }
+    #choose(hour){
+      this.#opening=this.#featured.length>0;       // the opening run is not broken off for a change of host
+      if(this.#featured.length)return this.#take(this.#featured.shift());
+      // A promise ends when a song is playing, or when there is no song to keep it with.
+      if(this.#promised&&(this.current?.kind==='song'||!this.#with('kind','song').some(item=>this.#mayPlay(item,hour))))this.#promised='';
+      const period=this.#periodAt(hour);
+      if(!this.#promised&&this.#period!==period){   // a song that was just introduced comes before a change of host
+        this.#period=period;
+        this.#cues=(this.#info.cues?.[period]||[]).flatMap(id=>this.#with('id',id));
+        // A song follows the change of host, then the round goes on.
+        if(this.#cues.length&&this.#plan.length&&this.#plan[0]!=='song')this.#plan.unshift('song');
+      }
+      if(this.#cues.length)return this.#cues.shift();
+      const flash=this.waitingNews()[0];
+      if(flash)return this.#take(this.#with('event',flash)[0]);
+      for(let i=0;i<24;i++){                        // a kind with nothing to play right now is passed over
+        if(!this.#plan.length)this.#plan=this.#newPlan();
+        const kind=this.#plan.shift(),pool=this.#with('kind',kind).filter(item=>this.#mayPlay(item,hour));
+        if(pool.length)return this.#draw(kind,pool);
+      }
+      return null;
+    }
+    // One round: two or three songs, the host, an ad or two, the station's name. Or a talk station's round.
+    #newPlan(){
+      if(this.#info.plan==='talk')return ['show','ad',...(this.#rng()<.5?['ad']:[]),'id','caller','caller','ad','news','id','caller','ad'];
+      return [...Array(this.#rng()<.5?2:3).fill('song'),'dj',...Array(this.#rng()<.5?1:2).fill('ad'),'id'];
+    }
+    #mayPlay(item,hour){
+      if(item.block&&item.block!==this.#period||item.event&&!this.#news.has(item.event))return false;
+      if(item.hours&&!inHours(hour,item.hours)){this.#greeted.delete(item.id);return false;}
+      if(this.#greeted.has(item.id))return false;   // "good morning" once a morning is enough
+      // "This next bachata" waits until there is one to play.
+      return !item.leads||item.leads==='any'||this.#items.some(song=>song.style===item.leads&&!this.#played.has(song.id)&&this.#mayPlay(song,hour));
+    }
+    // Picks from the pool at random: what the host promised, then what has rested, then what has not played yet.
+    #draw(kind,pool){
+      const recent=this.#recent.get(kind)||new Map(),order=[...recent.keys()],last=lead(recent.get(order.at(-1)));
+      if(pool.every(item=>this.#played.has(item.id)))   // everything has played: start the list again
+        for(const item of this.#with('kind',kind))if(item.hours||pool.includes(item))this.#played.delete(item.id);
+      // The part heard last has to rest. News is a short list, so there only the one heard longest ago may come back.
+      const resting=kind==='news'?pool.length-1:Math.max(1,Math.floor(pool.length*REST)),tired=new Set(resting?order.slice(-resting):[]);
+      let list=pool;
+      if(kind==='song'&&this.#promised)list=prefer(list,item=>item.style===this.#promised);
+      list=prefer(list,item=>!tired.has(item.id));
+      list=prefer(list,item=>!this.#played.has(item.id));
+      // "Good morning" has little time to be heard, so it goes first, but not when the station has just started.
+      list=prefer(list,item=>this.serial>0&&item.hours&&mod(item.hours[1]-item.hours[0],24)<=8);
+      if(kind==='song')list=prefer(list,item=>lead(item)!==last);
+      return this.#take(list[Math.floor(this.#rng()*list.length)]);
+    }
+    // Notes that this clip has been chosen.
+    #take(item){
+      const recent=this.#recent.get(item.kind)||new Map();
+      this.#recent.set(item.kind,recent);
+      this.#played.add(item.id);
+      if(item.hours)this.#greeted.add(item.id);
+      recent.delete(item.id);recent.set(item.id,item);   // so that it moves to the end
+      return item;
+    }
+  };
+})();
+// The nine-station radio, part 2: the dial. Nine stations on one clock, the station every car was left on, the story
+// events The Line reports on, and what a saved game keeps of it. It makes no sound: player.js asks what is on.
+const GRRadioDial=(()=>{
+  const OFF='off';
+  // The order on the dial. "off" is the last stop, then it goes round again.
+  const ORDER=['heat','lajefa','fuego','hitz','rust','backroad','glory','line','neon',OFF];
+  // Each of these unlocks one news flash on The Line.
+  const EVENTS=['first_mission','car_chase','high_wanted_level','union_hall_mission','home_base_visit'];
+  // The station that is on the first time the player starts a certain car.
+  const FIRST={caprice:'heat'};
+  // A save keeps at most this many cars; the ones driven longest ago are forgotten, but never one of FIRST.
+  const CARS=24;
+  const known=id=>ORDER.includes(id);
+
+  function create(table,seed=Math.random()*2**32){
+    const stations=new Map(ORDER.slice(0,-1).map((id,i)=>[id,new GRRadioStation(id,table[id],seed+i*7919)]));
+    let clock=0,hour=12;
+    let inside=false,on=OFF,car='';       // in a car now, the station that is on there, and the id of the last car
+    let choice='',ahead='';               // the station chosen last, and one chosen on foot, for the next car
+    let cars=new Map(),driven=new Set();  // car -> its station, and which cars of FIRST were ever started
+    let changes=0,byHand=false;           // counts every change of station; whether the last one was the player's own
+    let loaded=false;                     // a saved game has been loaded since the last tick
+    for(const s of stations.values())s.goOnAir(0,hour);
+
+    function set(id,hand){
+      if(inside&&car){cars.delete(car);cars.set(car,id);if(cars.size>CARS)cars.delete([...cars.keys()].find(k=>!Object.hasOwn(FIRST,k)));}
+      if(id!==on){changes++;byHand=hand;}
+      on=id;
+      if(id!==OFF&&api.openers)stations.get(id).firstTune(clock,hour);
+    }
+    function air(id){
+      const s=stations.get(id);
+      return s?.current?{station:id,item:s.current,position:s.position(clock),serial:s.serial,next:s.upcoming}:null;
+    }
+    const api={
+      openers:true,                       // the first time in a session a station starts with its opening run
+      get on(){return on;},get inside(){return inside;},get changes(){return changes;},get byHand(){return byHand;},get hour(){return hour;},get ahead(){return ahead;},
+      station:id=>stations.get(id)||null,
+      // What is on in the car: {station, item, position, serial, next}, or null. air(id) is the same for one station.
+      now:()=>air(on),air,
+      // Every frame. dt: real seconds since the last one, 0 while the game is paused. h: the time of day, 0 to 24.
+      tick(dt,h){
+        if(dt>0)clock+=dt;
+        if(Number.isFinite(h)){
+          const step=(h-hour+36)%24-12;
+          hour=h;
+          // A new time of day, not a step. In a loaded game it always is one.
+          if(step<-.1||step>1.5||loaded)for(const s of stations.values())s.jumpTo(clock,hour);
+          loaded=false;
+        }
+        for(const s of stations.values())s.tick(clock,hour);
+      },
+      // The player got in: the car's own station comes back on, or the last one the player chose. '' is any other car.
+      board(id=''){
+        inside=true;car=String(id);
+        let station=cars.get(car)??(choice||ORDER[Math.floor(Math.random()*(ORDER.length-1))]);
+        if(Object.hasOwn(FIRST,car)&&!driven.has(car)){station=FIRST[car];driven.add(car);}
+        set(ahead||station,false);ahead='';
+      },
+      // The car the player sits in got new paint, and with it a new id. What is on stays on.
+      repaint(id){
+        if(!inside)return;
+        cars.delete(car);car=String(id);cars.delete(car);cars.set(car,on);
+      },
+      // The player got out. The stations run on, but the car's radio is silent.
+      leave(){inside=false;set(OFF,false);},
+      // The player picked a station. On foot it is on in the car they get into next; '' leaves that to the car.
+      tune(id){
+        if(!inside&&id==='')ahead='';
+        if(!known(id))return;
+        choice=id;if(inside)set(id,true);else ahead=id;
+      },
+      skip(){stations.get(on)?.skip(clock);},
+      // A file cannot be played: it comes off its station, and what follows starts now.
+      fail(id,clip){const s=stations.get(id),was=s?.current?.id===clip;s?.removeItem(clip);if(was)s.skip(clock);},
+      // This much of the clip on the air has been heard, so the station's clock is set by it.
+      follow(id,seconds){stations.get(id)?.follow(clock,seconds);},
+      // Whether the station would start with its opening run.
+      premiere:id=>api.openers&&!!stations.get(id)?.premiere,
+      setLength(id,clip,seconds){stations.get(id)?.setLength(clip,seconds);},
+      // True if it is news. Most jobs are not in EVENTS.
+      news:event=>EVENTS.includes(event)&&stations.get('line').unlockNews(event),
+      save(){
+        const line=stations.get('line');
+        return {station:choice,ahead,cars:Object.fromEntries(cars),driven:[...driven],news:line.unlockedNews(),waiting:line.waitingNews()};
+      },
+      // {} or nothing for a new game or an old save. It takes the player off the radio, so board() comes after it.
+      load(data){
+        const d=data&&typeof data==='object'?data:{},list=x=>Array.isArray(x)?x.filter(v=>typeof v==='string'&&v.length<60):[];
+        api.leave();loaded=true;
+        choice=known(d.station)?d.station:'';ahead=known(d.ahead)?d.ahead:'';
+        const kept=d.cars&&typeof d.cars==='object'&&!Array.isArray(d.cars)?Object.entries(d.cars):[];
+        cars=new Map(kept.filter(([k,v])=>known(v)&&k.length<60).slice(-CARS));
+        driven=new Set(list(d.driven).filter(k=>Object.hasOwn(FIRST,k)));
+        const events=list(d.news).filter(e=>EVENTS.includes(e));
+        stations.get('line').setUnlockedNews(events,list(d.waiting));
+      }
+    };
+    return api;
+  }
+  return {OFF,ORDER,EVENTS,create};
+})();
+// The nine-station radio, part 3: the sound. It plays what the dial has on the air through one audio element, from the
+// live position. Each clip is loaded whole before it plays, because a simple web server cannot start a file halfway.
+const GRRadioPlayer=(()=>{
+  // Seconds: a station fades in, the tuning noise comes before it, a failed download is tried again, how far the sound
+  // may be off when it starts again before it jumps to the live position, and how long a clip waits for its file.
+  const FADE=.25,NOISE=.4,RETRY=4,DRIFT=.75,HOLD=15;
+  const path=(station,item)=>'radio/'+station+'/'+item.id+'.ogg';
+  // Older iPhones and Macs cannot play Ogg Vorbis. They keep the radio the game had before.
+  const plays=audio=>!!audio.canPlayType?.('audio/ogg; codecs="vorbis"');
+  // A moment of silence. An iPhone lets an element play by itself once it has played after a tap.
+  const SILENCE='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+
+  function create({audio,dial,fetch=globalThis.fetch.bind(globalThis),url=URL,wrap=data=>new Blob([data],{type:'audio/ogg'})}){
+    const files=new Map();      // path -> {url, once loaded; stop(), ends the download; again, when to retry a failed one}
+    let on=null;                // the clip in the element: {station, id, serial, over: whether it has ended}
+    let clock=0,level=0;        // seconds of its own, and the fade, 0 to 1
+    let quiet=0;                // the clock time at which the tuning noise gives way
+    let blocked=false,primed=false;   // the browser wants a press first; the element has played, so it may again
+    let due='',held=0;          // the clip that should be on by now, and for how long it can still wait for its file
+    let failed=0;               // clips in a row that could not be played
+
+    function load(station,item){
+      const name=path(station,item),old=files.get(name);
+      if(old&&!(old.again<=clock))return old;
+      const stop=new AbortController(),file={url:'',again:Infinity,stop:()=>stop.abort()},mine=()=>files.get(name)===file;
+      files.set(name,file);
+      fetch(name,{signal:stop.signal}).then(r=>{
+        if(r.ok)return r.arrayBuffer();
+        throw Object.assign(Error(name+': '+r.status),{missing:r.status===404||r.status===410});
+      }).then(data=>{if(mine())file.url=url.createObjectURL(wrap(data));}).catch(error=>{
+        if(!mine())return;
+        if(error.missing){files.delete(name);dial.fail(station,item.id);}
+        else file.again=clock+RETRY;
+      });
+      return file;
+    }
+    // Loads the clip on the air and the one after it, and lets go of everything else.
+    function keep(air){
+      const names=air?[air.item,air.next].filter(Boolean).map(item=>path(air.station,item)):[];
+      for(const [name,file] of files)if(!names.includes(name)){
+        files.delete(name);file.stop();if(file.url)url.revokeObjectURL(file.url);
+      }
+      if(air?.next)load(air.station,air.next);
+      return air?load(air.station,air.item):null;
+    }
+    function play(){
+      if(!blocked)audio.play().catch(error=>{if(error.name==='NotAllowedError')blocked=true;});
+    }
+    function stop(){if(on){on=null;audio.pause();}level=0;}
+
+    function start(air,file){
+      on={station:air.station,id:air.item.id,serial:air.serial,over:false};due='';
+      audio.src=file.url;
+      // One that has only just begun is heard from its first second. Any other is joined halfway, softly.
+      if(air.position>1){audio.currentTime=air.position;level=0;}
+      play();
+    }
+    // The station keeps time with what is heard, so that a slow picture never cuts a song short.
+    function stay(air){
+      if(audio.ended){
+        if(!on.over){on.over=true;failed=0;dial.follow(on.station,air.item.seconds);}
+      }else if(audio.paused){
+        if(Math.abs(audio.currentTime-air.position)>DRIFT)audio.currentTime=air.position;
+        play();
+      }else if(!audio.seeking)dial.follow(on.station,audio.currentTime);
+    }
+    // On a slow connection a clip that has only just begun is held at its first second, so that its opening is not lost.
+    function wait(dt,air){
+      const name=air.station+air.serial;
+      if(due!==name){due=name;held=air.position<1?HOLD:0;}
+      if((held-=dt)>0)dial.follow(air.station,0);
+    }
+    // Every frame. dt: real seconds. station: the one to hear, or null. allowed: false while the game may make no music.
+    function tick(dt,station,allowed){
+      clock+=dt;
+      if(!allowed){if(on&&!audio.paused)audio.pause();return;}
+      const air=station?dial.air(station):null;
+      if(!air){
+        level=Math.max(0,level-dt/FADE);
+        if(!level){stop();keep(null);}
+        return;
+      }
+      const file=keep(air);
+      if(on?.station===station&&on.serial===air.serial)stay(air);
+      else{
+        if(on){on=null;audio.pause();}             // another station, or the clock jumped
+        if(!file.url||clock<quiet)return wait(dt,air);
+        start(air,file);
+      }
+      if(!audio.paused)level=Math.min(1,level+dt/FADE);
+    }
+    audio.addEventListener('loadedmetadata',()=>{if(on&&Number.isFinite(audio.duration))dial.setLength(on.station,on.id,audio.duration);});
+    // One damaged file is passed over at once. When the next one fails too, the trouble is probably not in the files, so
+    // it goes slowly and does not use up the station.
+    audio.addEventListener('error',()=>{if(on){const {station,id}=on;stop();dial.fail(station,id);if(failed++)quiet=clock+RETRY;}});
+
+    return {
+      tick,
+      get level(){return level;},                  // to multiply the volume by
+      get playing(){return !!on&&!audio.paused;},
+      // The player turned the dial: the new station waits for the tuning noise.
+      hush(){quiet=clock+NOISE;},
+      // The player pressed something, so the browser may allow sound now. An iPhone does so at the end of a touch and not
+      // at its start, so this goes on asking until the element has played.
+      wake(){
+        blocked=false;
+        if(primed||!audio.paused||on&&audio.ended)return;      // one that has ended would start again
+        if(!on)audio.src=SILENCE;
+        audio.play().then(()=>{primed=true;}).catch(()=>{});
+      },
+      // Something else, such as a burnt CD, needs the element. The next tick() takes it back.
+      release(){stop();keep(null);}
+    };
+  }
+  return {create,plays,path};
+})();
 // v16.40 (improvement list item 10): the moment after the action. When a fight or a burst of gunfire ends with
 // friends nearby, they come down from it one at a time instead of all on the same frame: a friend still aiming holds
 // the gun up a moment longer than the next before lowering it, one friend looks round at Polvo and another a little
@@ -33169,11 +33598,16 @@ function refillRadio() {
 function radioLabel() {
   const title = currentTrack?.title || 'Music unavailable';
   songLabel.textContent = currentTrack ? (discOrder?'CD '+(discOrder.i+1):currentTrack.station) + ' · ' + title : 'Music unavailable. Try Next track to retry.';
+  if (GRRadio.live) GRRadio.label();
   musicToggle.textContent = musicEnabled ? 'Pause music' : 'Play music';
   radioButton.title = (musicEnabled ? 'Music' : 'Music paused') + ' · ' + title;
 }
+// The nine stations (src/radio/) play by themselves, frame by frame. What follows is for a burnt CD, and for a browser
+// that cannot play those stations and keeps the sixteen songs.
 function playMusic() {
-  if (!currentTrack || GRSession.paused || !activated || !musicEnabled || !SND.on || document.hidden) {
+  const silent = GRSession.paused || !activated || !musicEnabled || !SND.on || document.hidden;
+  if (GRRadio.live && !discOrder) { if (silent) radioAudio.pause(); else GRRadio.wake(); return; }
+  if (!currentTrack || silent) {
     reviewStopID();radioAudio.pause();
     return;
   }
@@ -33207,9 +33641,12 @@ function nextTrack() {
   currentTrack=nextOnDisc(discOrder,radioTracks,unavailable);
   if(!currentTrack){
     discOrder=null;
-    if(!remainingTracks.length)refillRadio();
-    currentTrack=remainingTracks.pop()||null
+    if(!GRRadio.live){
+      if(!remainingTracks.length)refillRadio();
+      currentTrack=remainingTracks.pop()||null
+    }
   }
+  if(GRRadio.live){radioAudio.pause();GRRadio.release();}
   selection++;
   mediaReady = false;
   radioLabel();
@@ -33245,17 +33682,348 @@ musicToggle.onclick = () => {
   if (musicEnabled && !currentTrack) { unavailable.clear(); nextTrack(); }
   else { radioLabel(); playMusic(); }
 };
-$('#radioNext').onclick = () => { activated = true; if (!currentTrack) unavailable.clear(); nextTrack(); };
+$('#radioNext').onclick = () => { if (GRRadio.live && !discOrder) return GRRadio.step(1); activated = true; if (!currentTrack) unavailable.clear(); nextTrack(); };
 $('#radioClose').onclick = () => { radioPanel.hidden = true; radioButton.setAttribute('aria-expanded', 'false'); };
-stationSelect.onchange = () => { discOrder=null;activated = true; remainingTracks = []; unavailable.clear(); nextTrack(); };
+stationSelect.onchange = () => { if (GRRadio.live) return GRRadio.pick(stationSelect.value); discOrder=null;activated = true; remainingTracks = []; unavailable.clear(); nextTrack(); };
 volumeControl.oninput = () => { rememberMusic('volume', String(Number(volumeControl.value) / 100)); applyRadioVolume(); };
 $('#sndBtn').addEventListener('click', () => { activated = true; playMusic(); });
 document.addEventListener('visibilitychange', playMusic);
 volumeControl.addEventListener('input',()=>{if(reviewAnnouncer)reviewAnnouncer.volume=Math.min(1,radioAudio.volume*1.13);});
 radioPanel.addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Escape') $('#radioClose').click(); });
-nextTrack();
 
 
+// The nine-station radio: the card at the left of the screen that names the station for a few seconds after a change.
+const GRRadioCard=(()=>{
+  const HOLD=4;                       // seconds on the screen
+  const root=document.createElement('div');root.id='radioCard';root.setAttribute('role','status');
+  const cover=document.createElement('img'),text=document.createElement('div');cover.alt='';
+  const rows=['b','span','small','em'].map(tag=>document.createElement(tag));
+  text.append(...rows);root.append(cover,text);document.body.append(root);
+  let left=0;
+  // lines: the station, the song, the artist, and a hint about the keys. Empty ones are left out.
+  function set(lines){rows.forEach((row,i)=>{const line=lines[i]||'';if(row.textContent!==line)row.textContent=line;row.hidden=!line;});}
+  function hide(){left=0;root.classList.remove('on');}
+  return {
+    set,hide,
+    show(id,color,lines){
+      cover.src='radio/covers/'+id+'.png';root.style.setProperty('--station',color);
+      set(lines);left=HOLD;root.classList.add('on');
+    },
+    tick(dt){if(left>0&&(left-=dt)<=0)hide();},
+    get shown(){return left>0;},get text(){return rows.map(row=>row.textContent);}
+  };
+})();
+// The nine-station radio: the station wheel and the station keys. In a car, hold Tab (or the Aim button on a controller),
+// point with the mouse, the right stick or the arrow keys, and let go. On a touch screen the radio button opens it and a
+// tap picks. Driving goes on meanwhile, so it does not use the weapon wheel's state, which stops the controls.
+const GRRadioWheel=(()=>{
+  const PICK=.38;                     // how far the stick must be pushed to point at a station
+  const inner=84,outer=205;
+  let open=false,how='',pick=0,barred=false;   // barred: closed on the controller while the button is still held
+  let aimed=false;                    // whether the player has pointed at anything since it opened
+  let turn=0;                         // GRRadio.changes when it opened
+  const arm={x:0,y:0};                // where a captured mouse has moved to, from the middle
+  const taken=new Set();              // arrow keys that move the pointer now, until they come up
+  let root=null,svg=null,wedges=[],words=[];
+
+  const stations=()=>GRRadio.list;
+  const allowed=()=>GRRadio.live&&GRRadio.driving&&streetOpen()&&!GRSession.paused&&!document.hidden&&!globalThis.GRFamily?.paused&&!globalThis.GRPhoneCall?.active;
+  function title(id){
+    if(id===GRRadioDial.OFF)return 'Silence';
+    return GRRadio.premiere(id)?'Featured premiere':GRRadio.caption(GRRadio.air(id)?.item,id)[0];
+  }
+  function build(){
+    root=document.createElement('div');root.id='radioWheel';root.setAttribute('aria-hidden','true');
+    const at=(r,a)=>(r*Math.cos(a)).toFixed(1)+' '+(r*Math.sin(a)).toFixed(1);
+    let art='<defs><clipPath id="radioCover"><rect x="-33" y="-33" width="66" height="66" rx="11"/></clipPath></defs><circle r="'+(inner-4)+'" class="hub"/>';
+    stations().forEach((s,i)=>{
+      const a=i*Math.PI/5-Math.PI/2,b=a-.302,c=a+.302;
+      art+='<g class="wedge" data-i="'+i+'" style="--station:'+s.color+'"><path d="M '+at(outer,b)+' A '+outer+' '+outer+' 0 0 1 '+at(outer,c)+' L '+at(inner,c)+' A '+inner+' '+inner+' 0 0 0 '+at(inner,b)+' Z"/>'+
+        '<g transform="translate('+at(148,a)+')"><image href="radio/covers/'+s.id+'.png" x="-33" y="-33" width="66" height="66" clip-path="url(#radioCover)"/><rect x="-33" y="-33" width="66" height="66" rx="11"/></g></g>';
+    });
+    root.innerHTML='<svg viewBox="-215 -215 430 430">'+art+'</svg><div class="words"><small></small><b></b><span></span><em></em></div>';
+    svg=root.querySelector('svg');wedges=[...root.querySelectorAll('.wedge')];words=['small','b','span','em'].map(tag=>root.querySelector(tag));
+    // A press on the wheel is not a press on the street behind it.
+    root.addEventListener('pointerdown',e=>{
+      e.preventDefault();e.stopPropagation();
+      const i=e.target.closest?.('.wedge')?.dataset.i;
+      if(how==='touch'){if(i===undefined)close();else tap(+i);}
+    });
+    document.body.append(root);
+  }
+  function draw(){
+    const s=stations()[pick],line=title(s.id);
+    wedges.forEach((w,i)=>{w.classList.toggle('hov',i===pick);w.classList.toggle('cur',stations()[i].id===GRRadio.on);});
+    root.style.setProperty('--station',s.color);
+    [String(pick+1).padStart(2,'0')+' / 10',s.name,line,how==='touch'?'Tap a station':'Release to select'].forEach((t,i)=>{if(words[i].textContent!==t)words[i].textContent=t;});
+  }
+  function point(i){i=(i+10)%10;aimed=true;if(i!==pick){pick=i;draw();}}
+  const toward=(x,y)=>point(Math.round(Math.atan2(y,x)*5/Math.PI+2.5));
+  function start(way){
+    if(open||!allowed())return;
+    if(!root)build();
+    open=true;how=way;pick=Math.max(0,stations().findIndex(s=>s.id===GRRadio.on));
+    arm.x=arm.y=0;look.pointer=null;aimed=false;turn=GRRadio.changes;
+    root.classList.add('on');draw();
+  }
+  function close(choose=false){
+    if(!open)return;
+    open=false;root.classList.remove('on');
+    if(how==='pad')barred=!choose;
+    // With a burnt CD in, or the music paused, pointing at the station the car is on puts that back.
+    if(choose&&(stations()[pick].id!==GRRadio.on||aimed&&(discOrder||!musicEnabled)))GRRadio.pick(stations()[pick].id);
+  }
+  function tap(i){point(i);close(true);}
+  function pad(held,x,y,cancel=false){
+    if(!held){barred=false;if(open&&how==='pad')close(true);return false;}
+    if(barred)return false;
+    if(!open)start('pad');
+    if(!open||how!=='pad')return false;
+    if(cancel){close();return true;}
+    if(Math.hypot(x,y)>PICK)toward(x,y);
+    return true;
+  }
+
+  const typing=e=>e.target?.closest?.('dialog, input, select, textarea');
+  addEventListener('keydown',e=>{     // before the pause menu's Escape and the steering keys
+    if(taken.has(e.code)){e.preventDefault();e.stopImmediatePropagation();return;}
+    if(!open||e.repeat)return;
+    const step={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.code];
+    if(e.code==='Escape')close();
+    else if(step&&how==='key'){taken.add(e.code);point(pick+step);}
+    else return;
+    e.preventDefault();e.stopImmediatePropagation();
+  },true);
+  addEventListener('keyup',e=>{taken.delete(e.code);if(e.code==='Tab'&&how==='key')close(true);},true);
+  addEventListener('keydown',e=>{
+    if(e.repeat||typing(e))return;
+    if(e.code==='Tab')start('key');
+    if((e.code==='BracketLeft'||e.code==='BracketRight')&&GRRadio.live&&GRRadio.inside&&streetOpen()&&!GRSession.paused){
+      const n=e.code==='BracketLeft'?-1:1;
+      e.preventDefault();
+      if(open&&how!=='touch')point(pick+n);else GRRadio.step(n);     // the wheel picks when it closes
+    }
+  });
+  addEventListener('pointermove',e=>{
+    if(!open||how!=='key')return;
+    // A mouse the game holds since the player walked sends only its movements. They are added up, within a short reach,
+    // so that turning back takes effect at once.
+    if(document.pointerLockElement){
+      arm.x+=e.movementX;arm.y+=e.movementY;
+      const far=Math.hypot(arm.x,arm.y);
+      if(far>80){arm.x*=80/far;arm.y*=80/far;}
+      if(far>25)toward(arm.x,arm.y);
+      return;
+    }
+    const r=svg.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+    if(Math.hypot(x,y)>r.width*.12)toward(x,y);
+  });
+  addEventListener('wheel',e=>{if(open){e.preventDefault();point(pick+(e.deltaY>0?1:-1));}},{passive:false});
+  addEventListener('contextmenu',e=>{if(open){e.preventDefault();close();}});
+  document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)close();});   // Escape gave the mouse back
+  addEventListener('blur',()=>{taken.clear();close();});
+  $('#radioTune')?.addEventListener('pointerdown',e=>{e.preventDefault();if(open)close();else start('touch');});
+
+  return {
+    get open(){return open;},get pick(){return stations()[pick].id;},title,tap,pad,close,
+    // Another station, because he changed cars, makes this wheel out of date.
+    tick(){if(!open)return;if(allowed()&&GRRadio.changes===turn)draw();else close();}
+  };
+})();
+// The nine-station radio, part 4: the radio in the game. It knows which car the player sits in, tells the dial the time of
+// day, plays La Jefa on the porch of Polvo's house, and is what the phone, the pause menu, the wheel and the saves use.
+// A browser that cannot play Ogg Vorbis keeps the sixteen songs the game had before: `live` is false there.
+const GRRadio=globalThis.GRRadio=(()=>{
+  const OFF=GRRadioDial.OFF,live=GRRadioPlayer.plays(radioAudio);
+  const table=GRData.get('radio-stations'),dial=GRRadioDial.create(table),player=GRRadioPlayer.create({audio:radioAudio,dial});
+  const list=GRRadioDial.ORDER.map(id=>({id,name:table[id]?.name||'Radio off',color:table[id]?.color||'#8a86a0'}));
+  const named=id=>list.find(s=>s.id===id);
+  // Where the radio on the porch stands, and how far it is heard (metres). An iPhone does not let a page set the volume,
+  // so there it cannot fade in from the street and plays only close by.
+  const PORCH={x:-525.6,z:2681.2,reach:40},CLOSE=10;
+  const fades=(()=>{const v=radioAudio.volume;radioAudio.volume=.5;const can=radioAudio.volume===.5;radioAudio.volume=v;return can;})();
+  let seat=null;          // the car the player sits in, by the name the dial keeps it under
+  let body=null;          // that car's own record (PV), and whether it stood in the respray booth
+  let booth=false;
+  let seen=0,told='';     // what the card and the menus have been told: dial.changes and the clip
+  let gain=1;             // the porch radio gets softer with the distance
+  let turned=false;       // whether the player has ever changed the station, so the card needs no hint
+
+  // null: not in a vehicle with a radio. undefined: a door is open or the car is being placed, so nothing changes yet.
+  function where(){
+    if(HP.out>0||CR.busted>0)return null;
+    if(GRMarina.active)return GRMarina.diving||GRMarina.fishing?null:'boat';
+    if(FOOT.on||!curModel||PV.burnt||curModel.name==='bmx')return null;
+    if(FOOT.door||car.waiting||footStart>0)return undefined;
+    if(globalThis.GRHearse?.active)return 'hearse';
+    return GROwnCar.is(curModel.name)?'caprice':curModel.name+':'+(CR.spray?CR.spray.from:curModel.layer);   // a colour on trial is not his yet
+  }
+  function porch(){
+    if(globalThis.GRInteriors?.isOpen()||GRMarina.active)return 0;
+    const near=Math.max(0,1-Math.hypot(car.x-PORCH.x,car.z-PORCH.z)/(fades?PORCH.reach:CLOSE));
+    return near*near*(FOOT.on?1:.45);
+  }
+  const heard=()=>dial.on!==OFF?dial.on:porch()?'lajefa':null;
+  // A borrowed sky, for a job or in the respray booth, does not change what is on.
+  const hourNow=()=>CR.spray?.light?CR.spray.clock.hour:(globalThis.GRMissions?.clock?.()||daylight).hour;
+
+  // The two lines that say what is on: a song or show and its artist, only the voice for a break, else the kind of station.
+  function caption(item,id){
+    if(['song','show'].includes(item?.kind))return [item.title,item.artist];
+    if(['dj','cue','caller'].includes(item?.kind))return [item.artist,''];
+    return [item?.kind==='news'?'News':table[id]?.genre||'',''];
+  }
+  function cardLines(){
+    const id=dial.on,quiet=id===OFF?'':!SND.on?'Sound is off':!musicEnabled?'Music is paused':'';
+    const page=document.body.classList,boat=GRMarina.active;   // no wheel on a boat, only the keys
+    const keys=page.contains('gr-pad-active')?boat?'':'Hold '+GRBindings.padName('KeyK'):page.contains('sa-touch')?'':boat?'[ ]':'Hold Tab  ·  [ ]';
+    return [named(id).name,...(quiet?[quiet,'']:caption(dial.now()?.item,id)),turned||!keys?'':keys+' to change'];
+  }
+  function changed(){
+    if(dial.changes===seen)return;
+    seen=dial.changes;
+    if(!dial.inside||discOrder)return;
+    readyNoise();
+    GRRadioCard.show(dial.on,named(dial.on).color,cardLines());
+    if(dial.byHand&&dial.on!==OFF){player.hush();noise();}
+  }
+
+  // The hiss between two stations.
+  let hiss=null,playing=null;
+  function readyNoise(){
+    if(!SND.ctx)return null;
+    return hiss||=fetch('radio/tuning.wav').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer();}).then(b=>SND.ctx.decodeAudioData(b)).catch(()=>hiss=null);
+  }
+  function noise(){
+    const turn=seen;
+    readyNoise()?.then(buffer=>{
+      if(!buffer||turn!==seen||!SND.on||SND.ctx.state!=='running')return;
+      playing?.stop();
+      const source=playing=SND.ctx.createBufferSource(),loud=SND.ctx.createGain();
+      source.buffer=buffer;loud.gain.value=Number(volumeControl.value)/100*radioDuck*GRAudioBus.music();
+      source.connect(loud).connect(SND.ctx.destination);source.onended=()=>{if(playing===source)playing=null;loud.disconnect();};source.start();
+    });
+  }
+
+  // What is on goes into currentTrack, which the phone, the dashboard and the news ticker read.
+  function announce(station){
+    const air=station&&dial.air(station),key=air?station+air.serial:'';
+    if(key===told)return;
+    told=key;
+    currentTrack=air?{station:named(station).name,title:air.item.title,artist:air.item.artist,kind:air.item.kind,seconds:air.item.seconds,file:GRRadioPlayer.path(station,air.item)}:null;
+    if(GRRadioCard.shown)GRRadioCard.set(cardLines());
+    radioLabel();
+  }
+  // Every frame, also while the game is paused. dt: real seconds. Returns what to multiply the music volume by.
+  function tick(dt,stopped=false){
+    if(!live)return 1;
+    const still=stopped||GRSession.paused||GRPhoto.active||document.hidden,now=where();
+    // The hour comes first, so that a station does not start with the wrong host. Until the player presses something the
+    // browser allows no sound, and the stations wait.
+    dial.tick(still||!activated?0:dt,hourNow());
+    if(now!==undefined){
+      if(now!==seat){
+        // The same car in another colour, in the garage or fresh from the booth, keeps its station.
+        const painted=seat&&now&&(PV===body||booth)&&now.split(':')[0]===seat.split(':')[0];
+        seat=now;
+        if(painted)dial.repaint(seat);
+        else if(seat===null){dial.leave();GRRadioCard.hide();}
+        else dial.board(seat);
+        radioLabel();
+      }
+      body=PV;booth=!!CR.spray;
+    }
+    changed();GRRadioWheel.tick();if(!still)GRRadioCard.tick(dt);
+    if(discOrder)return 1;
+    const station=heard();
+    if(station)gain=dial.on!==OFF?1:porch();
+    announce(station);
+    const airing=!!globalThis.GRMissions?.airing;
+    player.tick(dt,station,!still&&activated&&musicEnabled&&SND.on&&!airing);
+    return airing?0:player.level*gain;
+  }
+
+  // The player wants a station: music comes on, and a burnt CD comes out. True if there was one.
+  function ready(){
+    activated=turned=true;
+    if(!musicEnabled){musicEnabled=true;rememberMusic('enabled','yes');}
+    if(!discOrder)return false;
+    discOrder=null;nextTrack();
+    return true;
+  }
+  function pick(id){
+    if(!live)return;
+    if(id!==OFF||discOrder)ready();
+    dial.tune(id);
+    if(dial.inside&&dial.changes===seen)GRRadioCard.show(dial.on,named(dial.on).color,cardLines());
+    announce(heard());radioLabel();         // the menus show it at once
+  }
+  // Up or down the dial. A CD gives way to the station the car was on. On foot it chooses for the next car.
+  function step(n){
+    if(!live)return;
+    if(dial.inside&&discOrder)return pick(dial.on);
+    const ids=GRRadioDial.ORDER,at=ids.indexOf(dial.inside?dial.on:dial.ahead);
+    pick(ids[at<0?(n>0?0:ids.length-1):(at+n+ids.length)%ids.length]);
+  }
+
+  // The words and buttons in Pause > Sound & radio.
+  function label(){
+    const disc=!!discOrder,item=currentTrack,wait=dial.ahead&&!dial.inside;
+    if(!disc)songLabel.textContent=dial.inside&&dial.on===OFF?'Radio off':wait?dial.ahead===OFF?'Radio off in your next car':named(dial.ahead).name+' · on in your next car':
+      item?[item.station,...caption(item,dial.inside?dial.on:'lajefa').filter(Boolean)].join(' · ')+(dial.inside?'':' · on the porch'):'The radio plays when you drive.';
+    $('#radioPrev').hidden=disc;$('#radioNext').textContent=disc?'Next track':'Next station';
+    stationSelect.value=dial.inside?dial.on:dial.ahead;
+  }
+  if(live)stationSelect.replaceChildren(new Option('Each car’s own station',''),...list.map(s=>new Option(s.name,s.id)));
+  $('#radioPrev').hidden=$('#radioTune').hidden=!live;
+  $('#radioPrev').onclick=()=>step(-1);
+
+  // Events that were over before the game had this radio are not announced as new. August, The Sheridan Tapes and
+  // Friends & Family each have their own.
+  function past(shifts=0){
+    const august=id=>!!globalThis.GRMissions?.done?.(id),family=globalThis.GRFamily?.state,tapes=GRStoryMode?GRRapids.save().choices.length:0;
+    return {news:[
+      ...august('m01')||family?.done?.M01||tapes>0?['first_mission']:[],
+      ...august('m07')||family?.done?.M19&&family.flags?.benchHall||tapes>1||shifts>0?['union_hall_mission']:[]
+    ]};
+  }
+  return {
+    live,list,porch:PORCH,tick,pick,step,label,caption,
+    premiere:dial.premiere,air:dial.air,now:dial.now,
+    get on(){return dial.on;},get inside(){return dial.inside;},get ahead(){return dial.ahead;},get driving(){return dial.inside&&!GRMarina.active;},
+    get hour(){return dial.hour;},get changes(){return dial.changes;},get level(){return player.level;},
+    wake:player.wake,
+    release(){player.release();GRRadioCard.hide();told='';},      // a CD takes over the audio element
+    news:dial.news,save:dial.save,
+    // shifts: how often the save says Shift change was done.
+    restore(data,shifts){dial.load(data===undefined?past(shifts):data);seat=null;GRRadioCard.hide();radioLabel();}
+  };
+})();
+nextTrack();                                      // the music starts here: everything it needs is ready
+// The nine-station radio, part 5: The Line reports what the player did. The jobs tell GRRadio.news() themselves; this
+// watches the police for the other three stories: the stars, a chase that was lost, and officers at the house.
+const GRRadioNews=globalThis.GRRadioNews=(()=>{
+  const HOUSE=[-519.99,2686.27],NEAR=60;            // Polvo's house on Sheridan, and what counts as being there (metres)
+  const STARS=2,SECONDS=30;                         // a big chase: this many stars, and this long driving in their sight
+  let driven=0,wait=0;
+  const home=o=>Math.hypot(o.x-HOUSE[0],o.z-HOUSE[1])<NEAR;
+  return {
+    // The wanted level went from `was` to `n`. Three stars is as high as it gets outside Sandbox and Friends & Family.
+    wanted(was,n,why){
+      if(n>was){
+        if(!was)driven=0;
+        if(n>=Math.min(4,GRSandbox.maxStars)&&why!=='loaded'&&why!=='mission')GRRadio.news('high_wanted_level');
+      }else if(!n&&why==='search over'&&was>=STARS&&driven>=SECONDS)GRRadio.news('car_chase');
+    },
+    tick(dt){
+      if(!CR.wanted||CR.busted>0)return;
+      if(CR.seen&&!FOOT.on&&Math.abs(car.v)>6)driven+=dt;
+      if((wait-=dt)>0)return;
+      wait=.5;
+      if(cops.some(c=>!c.wreck&&(c.chase||c.empty||c.hold)&&home(c))||peds.some(p=>p.off&&offAvailable(p)&&home(p)))GRRadio.news('home_base_visit');
+    }
+  };
+})();
 // Controls shared by keyboard, gamepad and touch after physical bindings are resolved.
 const GRPlayerInput = (() => {
   const slots = {aim:{}, sprint:{}};
@@ -33993,7 +34761,7 @@ function streetSnapshot(){
     parked:FOOT.on&&FOOT.veh?GRSession.pose(FOOT.veh):null}, hp:HP.v,cash:CR.cash,stars:CR.wanted,
     shops:GRStores.save(),handset:GRHandset.save(),
     weapon:{selected:WPN.want,owned:GRGunShop.save(),clip:{...WPN.clip},reserve:{...WPN.res},pick:[...WPN.pick]},
-    heist:GRHeist.snapshot(),rep:GRRep.save(),missions:globalThis.GRMissions?.save(),fallback:overheadCarry,review:GRPlayerReview.stats(),athletics:footReview.saved(), stats:{...travelStats},start:startIdx,startName:starts[startIdx]?.name, light:daylight.selected, ...saveJobs()};
+    heist:GRHeist.snapshot(),rep:GRRep.save(),radio:globalThis.GRRadio?.save(),missions:globalThis.GRMissions?.save(),fallback:overheadCarry,review:GRPlayerReview.stats(),athletics:footReview.saved(), stats:{...travelStats},start:startIdx,startName:starts[startIdx]?.name, light:daylight.selected, ...saveJobs()};
 }
 function streetValid(s){
   if(GRStoryMode?s?.campaign!==1||!s?.rapids:s?.campaign!==undefined)return false;
@@ -34094,6 +34862,8 @@ function restoreStreet(s){
   daylight.restore(s.daylight);mode=daylight.sample();
   cityTraffic?.reset();cam=null;pumpAt=0;settle();
   restoreJobs(s);GRRapids.restore(s.rapids);GRLakes.restore(s.lakes);GRMarina.restore(s.marina);
+  // A retry of a job puts the street back, not the radio.
+  if(!globalThis.GRMissions?.active)globalThis.GRRadio?.restore(s.radio,s.unionRuns);
 }
 function streetSettings(s){
   setupPicture();
@@ -34699,10 +35469,10 @@ function startStreetSession(){
     room:()=>window.GRInteriors?.isOpen()?window.GRInteriors:null,
     door:override=>indoorNear&&!FOOT.door&&!FOOT.vault&&!GRMarina.active&&(override||!CR.entryChoice)&&visitInterior(),
     padChange:on=>{
-      if(!on)window.GRInteriors?.padOff?.();
+      if(!on){window.GRInteriors?.padOff?.();GRRadioWheel.close();}
       const cue=$('#focusDrive kbd');
       if(cue)cue.textContent=on?GRBindings.padName('ShiftLeft'):GRBindings.describe('Shift');
-    },streetReply:kind=>globalThis.GRMissions?.pad?.(kind)?true:kind==='ride'?typeof crewReply==='function'&&crewReply(kind):!!globalThis.GRPhoneCall?.choose(kind==='warm'?'yes':'no')||StreetEncounters.reply(kind)||(typeof crewReply==='function'&&crewReply(kind)),photoActive:()=>GRPhoto.active,review:GRPlayerReview.install,reviewRefresh:GRPlayerReview.update,canReceiveCall:()=>GRPhoneCall.available(),phoneInHand:()=>GRPhoneCall.active,world:followWorld,daylight,mapOpen:()=>mapOpen,closeMap:()=>toggleMap(false),openMap:()=>toggleMap(true),driving:()=>!FOOT.on,armed:()=>shootingControls.playable(),controllerLost:()=>shootingControls.clear(),controllerTook:()=>{shootingControls.clear();clearDrivingInput();WPN.fireTouch=WPN.aimTouch=false;},cycleWeapon:()=>{
+    },streetReply:kind=>globalThis.GRMissions?.pad?.(kind)?true:kind==='ride'?typeof crewReply==='function'&&crewReply(kind):!!globalThis.GRPhoneCall?.choose(kind==='warm'?'yes':'no')||StreetEncounters.reply(kind)||(typeof crewReply==='function'&&crewReply(kind)),radioPad:GRRadioWheel.pad,photoActive:()=>GRPhoto.active,review:GRPlayerReview.install,reviewRefresh:GRPlayerReview.update,canReceiveCall:()=>GRPhoneCall.available(),phoneInHand:()=>GRPhoneCall.active,world:followWorld,daylight,mapOpen:()=>mapOpen,closeMap:()=>toggleMap(false),openMap:()=>toggleMap(true),driving:()=>!FOOT.on,armed:()=>shootingControls.playable(),controllerLost:()=>shootingControls.clear(),controllerTook:()=>{shootingControls.clear();clearDrivingInput();WPN.fireTouch=WPN.aimTouch=false;},cycleWeapon:()=>{
       if(!WPNG||!FOOT.on||FOOT.door||FOOT.down>0||CR.busted>0||HP.out>0)return;
       const guns=GRSandbox.on?['fist',...WSLOTS.flat().filter(wIsGun)]:WSLOTS.flat().filter(wAllowed);   // v50: the street kit outside Sandbox
       wpnEquip(guns[(guns.indexOf(WPN.want)+1)%guns.length]);
@@ -35188,8 +35958,10 @@ function mixPursuit(dt=0,forcePaused=false){
   pursuitScore.update({stars,searching:stars>0&&!CR.seen,paused,muted,volume:volume*duck});
   const target=stars&&!muted?(CR.seen?.48:.75):1;
   radioDuck+=(target-radioDuck)*(1-Math.exp(-dt*(target<radioDuck?1.7:.8)));
-  if(radioArrive<1&&!muted&&!paused)radioArrive=Math.min(1,radioArrive+dt/4.5);
-  const level=Math.min(1,Math.max(0,volume*radioDuck*radioArrive*radioArrive*duck*GRRapids.mix(paused,muted,volume)*GRLakes.duck()));if(Math.abs(radioAudio.volume-level)>.002)radioAudio.volume=level;
+  // The nine stations keep going under the map and wait while the game is paused. On foot there may be nothing to hear.
+  const heard=GRRadio.tick(dt,forcePaused);
+  if(radioArrive<1&&!muted&&!paused&&heard)radioArrive=Math.min(1,radioArrive+dt/4.5);
+  const level=Math.min(1,Math.max(0,volume*radioDuck*radioArrive*radioArrive*duck*GRRapids.mix(paused,muted,volume)*GRLakes.duck()*heard));if(Math.abs(radioAudio.volume-level)>.002)radioAudio.volume=level;
 }
 function unlockScore(){if(SND.on&&SND.ctx)pursuitScore.unlock(SND.ctx);}
 addEventListener('pointerdown',unlockScore,{passive:true});
@@ -41599,15 +42371,19 @@ const Network=(()=>{
    const w=state.wire;
    return '<div class="skinSet">'+Wire.phones.map((t,k)=>'<button type="button" data-wire="skin:'+k+'" aria-pressed="'+(w.phone===k)+'"><div class="wFlip skin'+k+'"><div><span>616</span>▮▮▮</div><u></u><i></i></div><b>'+t+'</b>'+(w.phone===k?' ✓':'')+'</button>').join('')+'</div>'
  }
+ const plain=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
  function fm(){
-   const w=state.wire,title=musicEnabled?(currentTrack?.title||'Select a station'):'Music paused';
+   // The nine stations, or in a browser that cannot play them the eight the game had before.
+   const nine=globalThis.GRRadio?.live?GRRadio:null,wait=nine&&!nine.inside&&nine.list.find(s=>s.id===nine.ahead);
+   const w=state.wire,title=!musicEnabled?'Music paused':currentTrack?plain(currentTrack.title)+(currentTrack.artist?' · '+plain(currentTrack.artist):''):
+     !nine?'Select a station':wait?wait.name+(wait.id==='off'?' in your next car':' is on in your next car'):nine.inside?'Radio off':'Plays when you drive';
    const area=discOrder?'CD  /  TRACK '+(discOrder.i+1)+' OF '+discOrder.tracks.length:currentTrack?.station||'FM';
    return '<div class="decks"><div class="lcd"><div>'+area+'</div><strong>'+title+'</strong><span>'+(SND.on?'STEREO':'SOUND OFF')+'</span></div><div class="wireRow">'+
      tool('power',musicEnabled?'Pause music':'Play music')+tool('skip','Next ›')+
      (discOrder?tool('eject','Eject CD'):w.disc.length?tool('spin','Play my CD • '+w.disc.length):'')+
      (!GRMarina.active?btn('cafe','Make a CD'):'')+'</div>'+
-     '<div class="presets">'+['Shuffle',...reviewStationIDs].map((s,k)=>tool('preset:'+k,s,!discOrder&&(stationSelect.value||'Shuffle')===s)).join('')+'</div>'+
-     '<div class="wireRow"><b>The Dee Show</b>'+btn('radio','Broadcasts '+(state.radio?'on':'off'))+btn('sample','Play a clip')+tool('bulletin','Local update')+'</div></div>'
+     '<div class="presets">'+(nine?nine.list.map((s,k)=>tool('preset:'+k,s.name,!discOrder&&(nine.inside?nine.on:nine.ahead)===s.id)):['Shuffle',...reviewStationIDs].map((s,k)=>tool('preset:'+k,s,!discOrder&&(stationSelect.value||'Shuffle')===s))).join('')+'</div>'+
+     '<div class="wireRow"><b>The Dee Show</b>'+(nine?'':btn('radio','Broadcasts '+(state.radio?'on':'off')))+btn('sample','Play a clip')+tool('bulletin','Local update')+'</div></div>'
  }
  function web(){
    return '<div class="wireNet">'+bar('page',labels,page)+[dispatch,social,fm,skins][page]()+
@@ -41627,6 +42403,13 @@ const Network=(()=>{
    activated=true;
    if(key==='power'){musicToggle.click();return}
    if(key==='skip'){$('#radioNext').click();return}
+   if(key==='preset'&&globalThis.GRRadio?.live){
+     const station=GRRadio.list[i];if(!station)return;
+     GRRadio.pick(station.id);
+     hint=station.id==='off'?GRRadio.inside?'The radio is off.':'Off in your next car.':
+       !SND.on?'Enable sound on the street to listen.':GRRadio.inside?'Resume to listen.':'On in your next car.';
+     return
+   }
    if(key==='preset'&&!Wire.valid(i,reviewStationIDs.length))return;
    if(key==='spin'&&!state.wire.disc.length)return;
    unavailable.clear();remainingTracks=[];
@@ -41659,7 +42442,7 @@ const Network=(()=>{
        commit('CD ready. Open 616 → News → Radio to play.')
      }
    }else if(a==='bulletin'){
-     if(discOrder||!musicEnabled||!state.radio||!SND.on||!Number(volumeControl.value))hint='Switch to FM, turn up music and enable broadcasts.';
+     if(!globalThis.GRRadio?.live&&(discOrder||!musicEnabled||!state.radio||!SND.on||!Number(volumeControl.value)))hint='Switch to FM, turn up music and enable broadcasts.';
      else {lastItem='';localDelay=.3;localRequest=true;hint='Local update on the street.'}
    }else if(['power','skip','preset','spin','eject'].includes(a))music(a,k);
    repaint();
@@ -41927,6 +42710,7 @@ function decide(i){
   const r=state.route;if(!GRStoryMode||!within(i,1)||!r?.arrived||r.type!=='story'||r.i!==state.choices.length)return;
   el('lakeMovie')?.click();const c=chapter[r.i];state.choices.push(i);if(i===0)bond(crewKeys[r.i]);
   if(r.i===5)state.ending=finale();
+  globalThis.GRRadio?.news(['first_mission','union_hall_mission'][r.i]);
   state.route=null;income();award(c[6]+(i&&r.i!==5?55:0),'Chapter '+(r.i+1)+' complete');
   if(FOOT.p)GRFaces.line(FOOT.p,c[4][i],2700,!i);
   scene=2.6;tab=0;
@@ -42664,12 +43448,13 @@ function mix(paused,muted,volume){
 // FM bulletin sting and the on-air text feed share the same local edition.
 let localDelay=13,lastItem='',lastSting=0,localRequest=false;
 function bulletin(dt){
-  if(discOrder||!musicEnabled||!SND.on||!state.radio||!activated||!currentTrack||radioAudio.paused||!Number(volumeControl.value))return;
+  // The nine stations have news of their own, so there this only comes when it is asked for on the phone.
+  if(globalThis.GRRadio?.live?!localRequest:discOrder||!musicEnabled||!SND.on||!state.radio||!activated||!currentTrack||radioAudio.paused||!Number(volumeControl.value))return;
   localDelay-=dt;
   if(localDelay>0||CR.wanted||!!globalThis.GRMissions?.onAir||!localRequest&&CR.subT>performance.now()||voice||reviewAnnouncer||globalThis.GRPhoneCall?.active||GRLakes.duck()<1||GRSession.paused||document.hidden)return;
   localDelay=64;localRequest=false;
   const list=Network.edition(),item=list.find(t=>t.title!==lastItem)||list[0];
-  lastItem=item.title;subtitle(currentTrack.station+'  /  '+item.title,4450);
+  lastItem=item.title;subtitle((currentTrack?.station||'Local update')+'  /  '+item.title,4450);
   const v=Math.min(.085,Number(volumeControl.value)*.0017);
   if(!SND.ctx||SND.ctx.state!=='running'||!SND.master||!GRSession.settings.effects)return;
   const melody=item.section==='Weather'?[659,523,392,523]:item.section==='Sports'?[392,523,659,784]:[523,659,587,784];
@@ -42680,7 +43465,7 @@ function air(){
 }
 
 function radio(dt){
-  if(discOrder||!state.radio||!activated||!musicEnabled||!SND.on||!currentTrack||radioAudio.paused||voice||reviewAnnouncer||CR.wanted)return;
+  if(globalThis.GRRadio?.live||discOrder||!state.radio||!activated||!musicEnabled||!SND.on||!currentTrack||radioAudio.paused||voice||reviewAnnouncer||CR.wanted)return;
   if((breakIn-=dt)>0)return;
   breakIn=83;const player=new Audio('broadcast/'+(voiceIndex++%10)+'.wav');voice=player;
   player.volume=Math.min(1,radioAudio.volume*1.4);player.play().catch(()=>{if(voice===player)voice=null;});
@@ -42735,6 +43520,18 @@ function atlas(take){
     g.fillStyle='#332b27';g.fillRect(12,88,95,22);g.fillStyle='#aa2422';g.fillRect(9,74,97,24);g.fillStyle='#211f1c';g.fillRect(24,57,44,20);
     g.strokeStyle='#514c4b';g.lineWidth=6;g.beginPath();g.moveTo(75,76);g.lineTo(112,6);g.stroke();
   });
+  // The radio on the porch of Polvo's house (La Jefa, see src/radio/set.js).
+  take('radio616',60,42,g=>{
+    g.scale(.5,.5);
+    g.strokeStyle='#2b2c2f';g.lineWidth=6;g.strokeRect(24,5,72,22);
+    g.fillStyle='#23262b';g.fillRect(3,20,114,60);g.fillStyle='#b9bec4';g.fillRect(7,24,106,52);
+    for(const x of [30,90]){
+      g.beginPath();g.arc(x,53,19,0,Math.PI*2);g.fillStyle='#1b1d20';g.fill();
+      g.beginPath();g.arc(x,53,9,0,Math.PI*2);g.fillStyle='#4b5057';g.fill();
+    }
+    g.fillStyle='#ffb54d';g.fillRect(44,28,32,9);g.fillStyle='#2f3338';g.fillRect(50,44,20,15);
+    for(let i=0;i<4;i++){g.fillStyle=i?'#50565d':'#c8443a';g.fillRect(46+i*8,65,6,6);}
+  });
   for(const tile of ['ball616','steam616'])take(tile,80,80,g=>{
     g.beginPath();g.arc(40,40,34,0,Math.PI*2);g.fillStyle=tile==='ball616'?'#be5a24':'#c3b99d8a';g.fill();
     if(tile==='ball616'){g.lineWidth=3;g.strokeStyle='#391f14';g.stroke();g.beginPath();g.moveTo(7,40);g.lineTo(73,40);g.stroke();}
@@ -42761,6 +43558,8 @@ function boards(out,both,post,px,pz){
   for(const a of [0,1])item(...cookout,.51,.55,.51,'grill616',a);
   item(-2049,5054,3.32,1,.7,'hoop616',0,0,1);
   item(-550.4,2644,.45,.55,.45,'mower616',0,3);
+  const porch=globalThis.GRRadio?.porch;
+  if(porch)item(porch.x,porch.z,.73,.26,.18,'radio616',0);     // on the deck, which is no ground to the game
   for(const a of [0,1]){
     item(-2053.75,5054,.14,.14,.14,'ball616',a,4);
     item(...cookout,.89,.085,.082,'steam616',a,5);
@@ -47114,10 +47913,13 @@ function rules(d){
   return ['gold','silver','bronze'].filter(t=>d.medal[t].length).map(t=>t[0].toUpperCase()+t.slice(1)+': '+d.medal[t].map((r,i)=>crit(r,!i,d)).join(', ')).join(' · ')+
     (d.band?' · '+d.band:'');
 }
+// The jobs The Line reports on the radio.
+const NEWS={m01:'first_mission',m07:'union_hall_mission'};
 function finish(){
   // A choice made on the job (the kid in m06) is kept from the clear on.
   for(const k in M.flags)FLAGS[k]=M.flags[k];
   const d=M.def,medal=medalOf(d),b=DONE[d.id],had=b?{...b}:null,paid=settle(d,medal),best=DONE[d.id];
+  globalThis.GRRadio?.news(NEWS[d.id]);
   // The clear is saved as soon as the card is up and the street is steady (tick), so a Replay, a quit replay or a
   // closed tab never loses it; a P held into the card must not quit it.
   M.phase='results';VIEW.phase='results';M.result=medal;M.saveAt=true;M.quitT=-1;clearStrip();GRGuide.goal(null,'mission');
@@ -47808,6 +48610,7 @@ const API={list,first,
   },get calm(){return !!M.phase&&!!M.def.calm;},get riding(){return !!M.phase&&ACT.carried();},
   get screen(){return !!UI.cardKind||M.titleT>0||M.phase==='epilogue';},get onAir(){return !!M.phase||!!M.prior;},leave,veto,pad,install,status,drive,get cost(){return cost;},
   keepFacing:p=>!!M.phase&&ACT.mine.has(p.crew?.key),get hush(){return hush();},blocks:(x,z,y,h)=>!!M.phase&&AC.blocks(x,z,y,h),
+  get airing(){return !!ONAIR.src;},   // a clip is on the car radio, so the station is not
   done:id=>!!DONE[id]};   // v50 (WS5): a job cleared (GRCrewShop opens after m12)
 
 return API;
@@ -53896,7 +54699,7 @@ const GRFamilyCarry=(()=>{
       pick:[...(w?.pick??WPN.pick)]
     };
     return {shops:{balance,cool},handset:GRHandset.save(),weapon,places,
-      athletics:{training,stamina,armor,collected},rep:GRRep.save()};
+      athletics:{training,stamina,armor,collected},rep:GRRep.save(),radio:globalThis.GRRadio?.save()};
   }
   function restore(data){
     const s=data||{},w=s.weapon;
@@ -53918,6 +54721,7 @@ const GRFamilyCarry=(()=>{
       pick:WSLOTS.map((list,i)=>amount(w?.pick?.[i],list.length-1))};
     Object.assign(WPN,{restockT:20,fireT:0,reloadT:0,lock:null,queued:false,fireWas:false});
     restoreAmmo();
+    globalThis.GRRadio?.restore(data?s.radio:null);
   }
   return {capture,restore};
 })();
@@ -54179,6 +54983,7 @@ const GRFamily=globalThis.GRFamily=(()=>{
   }
   function complete(m){
     R.clear();globalThis.GRHearse?.reset();
+    globalThis.GRRadio?.news(m.id==='M01'?'first_mission':m.id==='M19'&&s.flags.benchHall?'union_hall_mission':'');
     W.complete(s,m);sync();save();
     if(m.id==='END'){R.season(m,s);if(slot==='live')save('firstEnding',s);return credits();}
     if(m.id==='M45')save(slot+'.dec21',s);
@@ -54304,7 +55109,9 @@ const GRFamily=globalThis.GRFamily=(()=>{
     panel('Leave job','Put down the keys?','This rolls back this job’s pay and choices to its starting checkpoint. Retrying a leg keeps them.',()=>button('Stay',play,'primary')+button('Leave job',()=>{
       const previous=read(slot==='live'?'before':'replayBefore');
       if(!previous)return play();
-      s=previous;task=null;R.clear();GRFamilyCarry.restore(s.carry);R.travel(s.at);R.season(W.jobs.get(W.id(Math.max(1,s.n))),s);sync();save();hub();
+      s=previous;task=null;R.clear();
+      s.carry={...s.carry,radio:globalThis.GRRadio?.save()};      // the radio is not part of the job
+      GRFamilyCarry.restore(s.carry);R.travel(s.at);R.season(W.jobs.get(W.id(Math.max(1,s.n))),s);sync();save();hub();
     }),play);
   }
   function assist(){

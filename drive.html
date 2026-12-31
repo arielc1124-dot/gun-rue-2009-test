@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0d1622">
 <title>Gun Rue 2009 · Free Roam</title>
-<meta name="description" content="Explore Grand Rapids as Polvo or Vivek, on foot or by car, with eight original radio stations.">
-<link rel="stylesheet" href="compact-hud.css"><link rel="stylesheet" href="phone-ui.css"><link rel="stylesheet" href="drive.css?v=15e60c31d6">
+<meta name="description" content="Explore Grand Rapids as Polvo or Vivek, on foot or by car, with nine original radio stations.">
+<link rel="stylesheet" href="compact-hud.css"><link rel="stylesheet" href="phone-ui.css"><link rel="stylesheet" href="drive.css?v=cf7b78d12c">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48"><link rel="stylesheet" href="mobile.css"><script src="phone-web.js" defer></script><link rel="preload" href="data/blocks-signs.json?v=b8fb2b7f3f" as="fetch" crossorigin>
 <link rel="preload" href="data/blocks-fronts.json?v=26b4f2cc18" as="fetch" crossorigin>
 <link rel="preload" href="data/shop-walks.json?v=0fde4457b3" as="fetch" crossorigin>
@@ -35,14 +35,15 @@
 <link rel="preload" href="data/places-burlingame.json?v=a570cefbc7" as="fetch" crossorigin>
 <link rel="preload" href="data/places-clyde-park.json?v=061cf9186a" as="fetch" crossorigin>
 <link rel="preload" href="data/footstep-foley.json?v=ac6834bd4b" as="fetch" crossorigin>
+<link rel="preload" href="data/radio-stations.json?v=dbb7ba80b5" as="fetch" crossorigin>
 <link rel="preload" href="street-world-geography.js?v=909b8d7057" as="script">
 <link rel="preload" href="street-simulation.js?v=864ae0d574" as="script">
 <link rel="preload" href="street-vehicles-and-audio.js?v=dcaae18096" as="script">
 <link rel="preload" href="street-characters.js?v=170bd02f30" as="script">
-<link rel="preload" href="street-interface.js?v=e41ae63907" as="script">
+<link rel="preload" href="street-interface.js?v=bc578f2c61" as="script">
 <link rel="preload" href="follow.js?v=659e8234c8" as="script">
 <link rel="preload" href="street-world-rendering.js?v=308a1cee58" as="script">
-<link rel="preload" href="drive.js?v=f4f53309dc" as="script">
+<link rel="preload" href="drive.js?v=0a7a0d5c62" as="script">
 </head>
 <body>
 <canvas id="gl" aria-label="3D view of Grand Rapids"></canvas>
@@ -68,7 +69,7 @@
 <section id="radioPanel" hidden aria-label="Background music">
       <div><strong>Radio</strong><button id="radioClose" aria-label="Close radio">×</button></div>
       <p id="songTitle" aria-live="polite"></p><label>Station <select id="stationSelect"><option value="">All stations · Shuffle</option></select></label>
-      <div><button id="musicToggle">Pause music</button><button id="radioNext">Next track</button></div>
+      <div><button id="musicToggle">Pause music</button><button id="radioPrev" hidden>Previous station</button><button id="radioNext">Next track</button></div>
       <label>Music volume <input id="musicVolume" type="range" min="0" max="100"></label></section>
 <div class="hud" id="radarWrap" title="Open the map (M)"><canvas id="radar" width="240" height="240" aria-label="Radar map. Select or press M to open the full map"></canvas></div>
 <div id="bigmap" role="dialog" aria-modal="true" aria-label="City map"><canvas id="bigmapC"></canvas><div class="bmhead">GRAND RAPIDS<small>PAUSED · MAP<span id="propertyKey" hidden> · Teal houses: future properties</span></small></div><div id="bmTrip"><div><select id="bmPlace" aria-label="Drive to a destination"><option value="">Directions</option></select><button id="bmCancel" hidden aria-label="Clear directions">Clear</button></div><output aria-live="polite"></output></div><button id="bmAtlas" aria-pressed="false">Island map</button><button id="bmClose">Close (M)</button><div id="bmZoom"><button id="bmIn" aria-label="Zoom in">+</button><button id="bmOut" aria-label="Zoom out">−</button><button id="bmMe" aria-label="Back to you">◎</button></div><div class="bmhelp"><a style="color:inherit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · M or Esc: close · Scroll or + / −: zoom · Drag or arrow keys: move · Space: back to you</div></div>
@@ -79,6 +80,7 @@
  </svg>
  <span><b>Focus</b><output aria-live="off">6.0s</output></span><kbd>Shift</kbd><em><i></i></em>
 </button>
+<button id="radioTune" type="button" aria-label="Radio stations" hidden><svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 10 21 4"/><rect x="3" y="10" width="22" height="14" rx="2.5"/><circle cx="9.5" cy="17" r="3.4"/><path d="M16 14.5h5.5M16 19.5h5.5"/></svg></button>
 
 <button id="indoorEntry" hidden></button><div class="hud" id="zone" aria-live="polite"></div>
 <div id="vehicleHealth" class="streetHealth" hidden role="meter" aria-label="Vehicle health" aria-valuemin="0" aria-valuemax="100"><div class="vehicleHealthRow"><b id="vehicleHealthLabel" data-short="Car">Vehicle health</b><b id="vehicleHealthValue"></b></div><i id="vehicleHealthTrack" aria-hidden="true"><i id="vehicleHealthFill"></i><i id="vehicleHealthLoss"></i></i></div>
@@ -89,7 +91,7 @@
 <div id="fightPad"><button id="fpBlock" aria-label="Block">BLOCK</button><button id="fpKick" aria-label="Kick">KICK</button><button id="fpPunch" aria-label="Punch">PUNCH</button></div>
 <div id="hurt"></div>
 <div class="hud" id="area" role="status"><span id="areaLabel">Loading this part of town…</span> <button id="tileRetry" hidden>Retry tile</button></div><div id="assetNotice" role="alert" hidden></div>
-<div class="hud" id="help">On foot: Q jumps, climbs low ledges or vaults fences. X crouches by cover or dives while swimming. Guard + punch to grab, then punch to finish. Drive: W / ↑ gas · S / ↓ brake, hold for reverse · A / D or ← / → steer · Space: handbrake · F or Enter: get out / get in (walk up to a parked car to steal it) · On foot: Left Alt to walk, release to jog, Space or Shift to sprint, Q to hurdle a low obstacle · J or click: punch (keep tapping for combos) · K or right-click: kick · hold L: block · Tab: weapon wheel (1-6 quick pick, mouse wheel cycles) · With a gun: hold K or right-click to aim and lock on, J or click to fire · H: horn · V: change car · M: map · C: overview camera · R: back to start point · Rapid Respray (pink) loses the cops · Y / N: answer or brush off a passer-by who says hi</div>
+<div class="hud" id="help">On foot: Q jumps, climbs low ledges or vaults fences. X crouches by cover or dives while swimming. Guard + punch to grab, then punch to finish. Drive: W / ↑ gas · S / ↓ brake, hold for reverse · A / D or ← / → steer · Space: handbrake · F or Enter: get out / get in (walk up to a parked car to steal it) · In a car, hold Tab for the radio wheel, or press [ and ] to change station · On foot: Left Alt to walk, release to jog, Space or Shift to sprint, Q to hurdle a low obstacle · J or click: punch (keep tapping for combos) · K or right-click: kick · hold L: block · Tab: weapon wheel (1-6 quick pick, mouse wheel cycles) · With a gun: hold K or right-click to aim and lock on, J or click to fire · H: horn · V: change car · M: map · C: overview camera · R: back to start point · Rapid Respray (pink) loses the cops · Y / N: answer or brush off a passer-by who says hi</div>
 <div class="pad" id="padL"><button data-k="left" aria-label="Steer left">◀</button><button data-k="right" aria-label="Steer right">▶</button></div>
 <div class="pad" id="padR"><button data-k="hand" id="touchHandbrake" aria-label="Handbrake">HANDBRAKE</button><button data-k="brake" aria-label="Brake and reverse">BRAKE</button><button data-k="gas" aria-label="Gas">GAS</button></div>
 
@@ -132,7 +134,7 @@
 <script src="runtime-core.js?v=255c3ecbd4"></script>
 <script src="runtime-report.js?v=fd05950cc0"></script>
 <script src="input-trace.js?v=55251b9d9e"></script>
-<script id="grManifest" type="application/json">{"data":[["blocks-signs","data/blocks-signs.json?v=b8fb2b7f3f",273771],["blocks-fronts","data/blocks-fronts.json?v=26b4f2cc18",76280],["shop-walks","data/shop-walks.json?v=0fde4457b3",60763],["place-board-posts","data/place-board-posts.json?v=5b7e0c7798",29734],["street-scenes","data/street-scenes.json?v=53700b60cd",28692],["freeway-barriers","data/freeway-barriers.json?v=bb76f86b4d",134199],["hall-roads","data/hall-roads.json?v=11127970b6",30950],["paper-map","data/paper-map.json?v=0b24c1a049",45357],["downtown-clearance","data/downtown-clearance.json?v=d235d0745a",36912],["start-points","data/start-points.json?v=b26257fb8e",22417],["airport-fixtures","data/airport-fixtures.json?v=de2a15870f",51655],["harbor-clearance","data/harbor-clearance.json?v=c36d289015",32169],["river-stretches","data/river-stretches.json?v=b5409a0a56",34606],["wyoming-district","data/wyoming-district.json?v=d39948f2cc",99510],["harbor-shore","data/harbor-shore.json?v=d8a4c89b19",21476],["places-division","data/places-division.json?v=579cbc713d",19987],["places-wyoming","data/places-wyoming.json?v=8d40358cb7",158538],["places-28th-street","data/places-28th-street.json?v=4268eb7218",125558],["places-cedar-works","data/places-cedar-works.json?v=76c4f80370",27993],["places-burlingame","data/places-burlingame.json?v=a570cefbc7",24615],["places-clyde-park","data/places-clyde-park.json?v=061cf9186a",89280],["footstep-foley","data/footstep-foley.json?v=ac6834bd4b",216688]],"scripts":["street-world-geography.js?v=909b8d7057","street-simulation.js?v=864ae0d574","street-vehicles-and-audio.js?v=dcaae18096","street-characters.js?v=170bd02f30","street-interface.js?v=e41ae63907","follow.js?v=659e8234c8","street-world-rendering.js?v=308a1cee58","drive.js?v=f4f53309dc"],"workers":{"navWorker":"nav-worker.js?v=246647a796"}}</script>
+<script id="grManifest" type="application/json">{"data":[["blocks-signs","data/blocks-signs.json?v=b8fb2b7f3f",273771],["blocks-fronts","data/blocks-fronts.json?v=26b4f2cc18",76280],["shop-walks","data/shop-walks.json?v=0fde4457b3",60763],["place-board-posts","data/place-board-posts.json?v=5b7e0c7798",29734],["street-scenes","data/street-scenes.json?v=53700b60cd",28692],["freeway-barriers","data/freeway-barriers.json?v=bb76f86b4d",134199],["hall-roads","data/hall-roads.json?v=11127970b6",30950],["paper-map","data/paper-map.json?v=0b24c1a049",45357],["downtown-clearance","data/downtown-clearance.json?v=d235d0745a",36912],["start-points","data/start-points.json?v=b26257fb8e",22417],["airport-fixtures","data/airport-fixtures.json?v=de2a15870f",51655],["harbor-clearance","data/harbor-clearance.json?v=c36d289015",32169],["river-stretches","data/river-stretches.json?v=b5409a0a56",34606],["wyoming-district","data/wyoming-district.json?v=d39948f2cc",99510],["harbor-shore","data/harbor-shore.json?v=d8a4c89b19",21476],["places-division","data/places-division.json?v=579cbc713d",19987],["places-wyoming","data/places-wyoming.json?v=8d40358cb7",158538],["places-28th-street","data/places-28th-street.json?v=4268eb7218",125558],["places-cedar-works","data/places-cedar-works.json?v=76c4f80370",27993],["places-burlingame","data/places-burlingame.json?v=a570cefbc7",24615],["places-clyde-park","data/places-clyde-park.json?v=061cf9186a",89280],["footstep-foley","data/footstep-foley.json?v=ac6834bd4b",216688],["radio-stations","data/radio-stations.json?v=dbb7ba80b5",59442]],"scripts":["street-world-geography.js?v=909b8d7057","street-simulation.js?v=864ae0d574","street-vehicles-and-audio.js?v=dcaae18096","street-characters.js?v=170bd02f30","street-interface.js?v=bc578f2c61","follow.js?v=659e8234c8","street-world-rendering.js?v=308a1cee58","drive.js?v=0a7a0d5c62"],"workers":{"navWorker":"nav-worker.js?v=246647a796"}}</script>
 <script src="loader.js?v=d48532006d"></script>
 </body>
 </html>

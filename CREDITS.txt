@@ -12,6 +12,7 @@ Concrete Floor 02 and Brick Pavement 04 by Poly Haven, CC0. https://polyhaven.co
 Official portrait by David Hume Kennerly, 1974, U.S. government work. National Archives 530680. https://commons.wikimedia.org/wiki/File:Gerald_Ford_presidential_portrait.jpg
 Type by DejaVu. Source and attribution details are included in the source package.
 Grand Rapids 2009 Original Radio. Original synthesized soundtrack from Ariel’s Dots project. Eight fictional stations, 16 stereo instrumental tracks.
+Game Radio. Nine fictional stations from Ariel’s Game Radio package: 295 songs, with original hosts, callers, news and ads. 149 of the songs were made with Google Flow Music. The songs of the older radio above are for mix CDs, and for browsers without Ogg Vorbis.
 Spoken lines (phone calls, passer-by responses and radio station IDs) are original scripts rendered offline with the Flite speech synthesizer (Carnegie Mellon University, BSD-style licence, http://www.festvox.org/flite/) through FFmpeg and Rubber Band.
 Street conversations (79 walk-up and overheard exchanges, with Polvo's replies) are original scripts with recordings from Ariel's voiced encounter pack: twelve synthetic preset voices plus one for Polvo, listed in content/street-voice-cast.json.
 

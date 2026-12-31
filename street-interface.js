@@ -255,6 +255,12 @@ const GRController=(()=>{
         pedals.gas=rt>.04&&!bindings.some(v=>v[1]===7)?rt:0;
         pedals.brake=lt>.04&&!bindings.some(v=>v[1]===6)?lt:0;
         look.x=axis(rx);look.y=axis(ry);
+        // The station wheel takes the right stick while Aim is held. The press of B that cancels it is not a handbrake.
+        const cancel=!!(edge&2)&&!bindings.some((b,i)=>b[1]===1&&actions[i][1]==='KeyK');   // unless B is Aim itself
+        if(game.radioPad?.(buttons.has('KeyK'),rx||0,ry||0,cancel)){
+          look.x=look.y=0;buttons.delete('KeyK');
+          if(cancel){heldReply|=2;actions.forEach((a,i)=>{if(bindings[i][1]===1)buttons.delete(a[1]);});}
+        }
       }else{
         pedals.gas=pedals.brake=pedals.turn=look.x=look.y=move.x=move.y=0;
         if(game.view==='street'&&game.armed?.()){
@@ -333,7 +339,7 @@ const GRBindings=(()=>{
     if(game.view==='street'){
       const help=document.createElement('p');
       help.className='sub';help.id='padInstructions';
-      help.textContent='Ease the left stick forward to walk or push farther to run. Use the right stick to look around. In the car, tap the sprint button for Focus. Press the call button to open 616 when no call is active. Bumpers switch phone tabs. Use the D-pad or left stick to browse, A / Cross to choose and B / Circle to go back.';
+      help.textContent='Ease the left stick forward to walk or push farther to run. Use the right stick to look around. In the car, tap the sprint button for Focus, or hold the aim button for the radio wheel. Press the call button to open 616 when no call is active. Bumpers switch phone tabs. Use the D-pad or left stick to browse, A / Cross to choose and B / Circle to go back.';
       dialog.querySelector('#controllerStatus').after(help);
     }
     bindings.append(note);
@@ -1716,6 +1722,7 @@ const GRUnionMission=(()=>{
         const pay=TUNE.pay+Math.min(TUNE.bonusMax,Math.floor(timer*TUNE.bonusPerSecond));
         env.credit(pay);env.cash();env.door();runs++;
         end(env,'done',null);speak(LINES.arrive,env);env.paid?.();
+        globalThis.GRRadio?.news('union_hall_mission');
         queue.push('Shift change complete · $'+pay);
       }
     }

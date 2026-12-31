@@ -1634,3 +1634,65 @@ body.gr-pad-active #takeout button:focus,#takeout button:focus-visible{outline:3
 #motionLab .labRead{margin:8px 0 0;font-size:12px;line-height:1.45;color:#dccfb6;font-variant-numeric:tabular-nums;min-height:52px}
 @media(pointer:coarse){#motionLab button{min-height:40px}}
 @media(max-width:820px){#motionLab{max-height:46%;width:232px}}
+/* The nine-station radio: the card that names the station, the station wheel, and the button for it on a touch screen.
+   --station is the colour of the station it is about. */
+#radioCard{--cover:56px;position:fixed;z-index:4;left:var(--hud-left,22px);top:calc(var(--hud-top,9px) + var(--hud-radar,110px) + 50px);display:flex;align-items:center;gap:11px;
+  max-width:min(330px,46vw);padding:8px 14px 8px 8px;border-radius:7px;border-left:3px solid var(--station);background:#14191be8;color:#fff6df;box-shadow:0 3px 14px #0007;
+  pointer-events:none;opacity:0;transition:opacity .4s ease;font:600 13px/1.3 'Archivo',Arial,sans-serif}
+#radioCard.on{opacity:1;transition-duration:.2s}
+#radioCard img{flex:none;width:var(--cover);height:var(--cover);border-radius:4px;transform:scale(.85);transition:transform .22s cubic-bezier(.2,1.5,.5,1)}
+#radioCard.on img{transform:none}
+#radioCard div{min-width:0}
+#radioCard :is(b,span,small,em){display:block}
+#radioCard b{font:400 17px/1.15 'Anton',Impact,'Arial Narrow',sans-serif;letter-spacing:.03em;color:var(--station)}
+#radioCard small{font-weight:500;font-size:12px;color:#d9d1bb}
+#radioCard em{margin-top:3px;font:500 11px/1.25 'Archivo',Arial,sans-serif;color:#bcb6a6}
+#radioCard [hidden]{display:none}
+body[data-subtitle-size=large] #radioCard{font-size:15px;max-width:min(390px,56vw)}
+body[data-subtitle-size=largest] #radioCard{font-size:18px;max-width:min(460px,70vw)}
+body[data-subtitle-size=large] #radioCard small{font-size:14px}
+body[data-subtitle-size=largest] #radioCard small{font-size:16px}
+/* With a route set, the turn banner pushes the damage meter down. */
+body.gr-hud-compact:has(#routeTurn:not([hidden])) #radioCard{top:calc(var(--hud-top) + var(--hud-radar) + 86px)}
+/* The Full HUD on a touch screen has the map where the card would be, so there it goes beside the map, below the damage meter. */
+body.gr-hud-full.sa-touch #radioCard{left:calc(max(12px,env(safe-area-inset-left)) + 122px);top:calc(max(10px,env(safe-area-inset-top)) + 164px)}
+@media(orientation:portrait){body.gr-hud-full.sa-touch #radioCard{top:calc(max(10px,env(safe-area-inset-top)) + 154px)}}
+/* On an upright phone a new objective is written across the same place. */
+@media(orientation:portrait) and (max-width:760px){body:has(#grMission .gm-obj.on) #radioCard{top:calc(var(--hud-top,9px) + var(--hud-radar,74px) + 168px)}
+  body.gr-hud-full.sa-touch:has(#grMission .gm-obj.on) #radioCard{top:calc(max(10px,env(safe-area-inset-top)) + 308px)}}
+/* A phone on its side has room for a small one between the damage bar and Focus. */
+@media(max-height:440px){
+  #radioCard{--cover:34px;top:calc(var(--hud-top,9px) + var(--hud-radar,66px) + 42px);max-width:min(260px,32vw);padding:5px 10px 5px 5px;gap:8px;font-size:11px}
+  #radioCard b{font-size:13px}#radioCard small{font-size:10.5px}#radioCard em{display:none}
+  /* With a route set, Focus is where that would be: to the right of it, below a new objective. */
+  body.gr-hud-compact:has(#routeTurn:not([hidden])) #radioCard{left:calc(var(--hud-left) + 128px);top:calc(var(--hud-top) + var(--hud-radar) + 100px)}
+}
+body.grPauseActive #radioCard,body:has(#load,#bigmap.on,dialog[open],#phoneHUD:not([hidden])) #radioCard,body:is(.inBuilding,.gm-cine,.gm-card,.gm-lens,.gr-choosing) #radioCard{display:none}
+
+#radioWheel{position:fixed;inset:0;z-index:6;display:none;place-items:center;background:radial-gradient(circle at 50% 50%,#03050a24,#03050a9e);touch-action:none;user-select:none;-webkit-user-select:none}
+#radioWheel.on{display:grid}
+#radioWheel svg{grid-area:1/1;width:min(86vmin,540px);height:min(86vmin,540px);overflow:visible}
+#radioWheel .wedge{cursor:pointer}
+#radioWheel .wedge path{fill:#10141fd9;stroke:#f4ead83d;stroke-width:1.5}
+#radioWheel .wedge rect{fill:none;stroke:#f4ead852;stroke-width:1.5}
+#radioWheel .wedge image{opacity:.82}
+#radioWheel .wedge.cur path{stroke:var(--station)}
+#radioWheel .wedge.hov path{fill:color-mix(in srgb,var(--station) 34%,#10141f);stroke:var(--station);stroke-width:3}
+#radioWheel .wedge.hov rect{stroke:var(--station);stroke-width:3}
+#radioWheel .wedge.hov image{opacity:1}
+#radioWheel .hub{fill:#10141fe6;stroke:var(--station);stroke-width:2}
+#radioWheel .words{grid-area:1/1;display:grid;gap:3px;justify-items:center;width:min(29vmin,182px);text-align:center;pointer-events:none;color:#fff6df;font:600 clamp(10px,2.4vmin,13px)/1.25 'Archivo',Arial,sans-serif}
+#radioWheel .words small{font-size:.8em;letter-spacing:.12em;color:#bcb6a6}
+#radioWheel .words b{font:400 clamp(14px,4vmin,22px)/1.1 'Anton',Impact,'Arial Narrow',sans-serif;letter-spacing:.03em;color:var(--station)}
+#radioWheel .words span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#radioWheel .words em{font-style:normal;font-size:.8em;color:#bcb6a6}
+
+#radioTune{display:none}
+body.sa-touch.gr-driving:not(.gr-afloat) #radioTune:not([hidden]){position:fixed;z-index:6;display:grid;place-items:center;width:44px;height:44px;padding:0;
+  right:var(--hud-right,10px);top:calc(var(--hud-top,9px) + 100px);border-radius:7px;border:1px solid var(--hud-border,#fcf2d88a);background:var(--hud-panel,#171817c7);color:var(--hud-paper,#fff6df);touch-action:manipulation}
+/* Low screens: beside the health bar's row, clear of the way out of the car. Upright: below the job's clock. */
+@media(orientation:landscape) and (max-height:500px){body.sa-touch.gr-driving:not(.gr-afloat) #radioTune:not([hidden]){right:calc(var(--hud-right,10px) + 74px);top:calc(var(--hud-top,9px) + 47px)}}
+@media(orientation:portrait) and (max-width:760px){body.sa-touch.gr-driving:not(.gr-afloat) #radioTune:not([hidden]){top:calc(var(--hud-top,9px) + var(--hud-radar,74px) + 68px)}}
+#radioTune:focus-visible{outline:2px solid white;outline-offset:2px}
+body.grPauseActive #radioTune,body:has(#load,#bigmap.on,dialog[open],#phoneHUD:not([hidden])) #radioTune,body:is(.inBuilding,.gm-cine,.gm-card,.gm-lens,.gr-choosing,.gr-pad-active) #radioTune{display:none!important}
+@media(prefers-reduced-motion:reduce){#radioCard img,#radioCard.on img{transform:none;transition:none}}
