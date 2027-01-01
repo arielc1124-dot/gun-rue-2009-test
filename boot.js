@@ -134,7 +134,7 @@ const GRBoot=(()=>{
  addEventListener('offline',note);addEventListener('online',note);
  retry.onclick=()=>location.reload();
  step(1,'Opening game files…',1);note();
- return {step,stop,done,newGame:!resuming&&!GRStoryMode&&keys.get('intro')==='new',get phase(){return phase},get amount(){return amount},get count(){return count}}
+ return {step,stop,done,newGame:!resuming&&!GRStoryMode&&keys.get('intro')==='new',get phase(){return phase}}
 })();
 
 

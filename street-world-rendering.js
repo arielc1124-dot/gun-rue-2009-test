@@ -54,7 +54,6 @@
 ;/* @street-part prop-effects.js */
 // Fixtures use the same city transforms in both renderers. The simulation owns damage and age.
 const GRPropEffects = (() => {
-  const variants=['hydrant','mailbox','plamp','blamp','hwlight'];
   // Timber poles remain part of the fixture registry. GRWorld rejects their break requests.
   const heights={hydrant:.86,mailbox:1.33,plamp:4.26,blamp:5.16,hwlight:11.38,upole:10.5,packpole:10,packwood:12,fence_chain:1.28,fence_priv:1.89,fence_picket:1.06};
   // v16.66: more of the roadside breaks. Signs, meters and bollards fold over at the base (kind sign); bins, newspaper
@@ -64,10 +63,9 @@ const GRPropEffects = (() => {
     bench:[.3,1.0,.85,[.48,.37,.26]],bikerack:[.32,.5,.9,[.36,.38,.36]],cabinet:[.4,.55,1.3,[.52,.54,.52]]};
   for(const k in signs)heights[k]=signs[k];
   for(const k in bins)heights[k]=bins[k][2];
-  const panes=new Map(),fixtures=new Map(),contexts=new WeakMap();
-  let loaded=false,glassRevision=-1,action=null;
+  const panes=new Map(),contexts=new WeakMap();
+  let glassRevision=-1,action=null;
   const state=()=>typeof GRWorld==='undefined'?null:GRWorld.props;
-  const tileKey=(x,z)=>Math.floor(x/40)+','+Math.floor(z/40);
   // v16.97: the block fill's fences are the kit's own kinds (scripts/block_fill_build.py; `bf_` copies, mapped back to
   // the pieces they copied here, from v16.92 to v16.96). A broken fence's id and variant were the kit's then too.
   const kindFor=variant=>variant?.startsWith('fence_')?'fence':variant==='hydrant'||variant==='mailbox'?variant:variant in signs?'sign':variant in bins?'bin':variant in heights?'lamp':null;
@@ -109,29 +107,6 @@ const GRPropEffects = (() => {
     if(c?.packPole)return !!state()?.broken(c.packPole.id);          // v16.92: a street pack's pole, once down
     if(!c?.fxVariant)return false;
     syncTile(c.tile);return !!c.tile.hood.fxHidden?.has(c.fxIndex);
-  }
-  function rememberCell(p){
-    const k=tileKey(p.x,p.z);
-    if(!fixtures.has(k))fixtures.set(k,[]);
-    fixtures.get(k).push(p);
-  }
-  function nearFixtures(x,z,rx,rz,callback){
-    for(let i=Math.floor((x-rx)/40);i<=Math.floor((x+rx)/40);i++)
-      for(let j=Math.floor((z-rz)/40);j<=Math.floor((z+rz)/40);j++)
-        for(const p of fixtures.get(i+','+j)||[])if(Math.abs(p.x-x)<=rx&&Math.abs(p.z-z)<=rz)callback(p);
-  }
-  async function loadOverhead(east){
-    if(east)for(const store of east.stores)registerGlass(store,null,null);
-    const response=await fetch('breakable-fixtures.bin');if(!response.ok)throw Error('Street furniture data is unavailable');
-    const data=new DataView(await response.arrayBuffer());
-    for(let i=0;i+14<=data.byteLength;i+=14){
-      const variant=variants[data.getUint8(i)],kind=kindFor(variant);
-      const x=data.getInt32(i+2,true)/20,z=data.getInt32(i+6,true)/20,y=data.getInt16(i+10,true)/50;
-      if(GRRooseveltRoads.reserved(x,z,.5)||window.GRRooseveltRetirement.replaced(x,z,.5)||window.GRArenaRetire.replaced(x,z,.5)||window.GRMedicalClear.replaced(x,z,.5)||window.GRHallFactories?.clearHood(variant,x,z)||window.GRDowntownDetail?.replaced(x,z,.5)) continue;
-      rememberCell({id:idFor(variant,x,z),kind,variant,x,y,base:y,z,h:data.getUint8(i+1)*Math.PI/128,
-        top:heights[variant]*data.getUint16(i+12,true)/500,hl:kind==='mailbox'?.34:.23,hw:kind==='mailbox'?.31:.23});
-    }
-    loaded=true;
   }
   // Capture individual lower-floor facade quads and their index-buffer ranges.
   function describeGlass(store,g){
@@ -191,11 +166,6 @@ const GRPropEffects = (() => {
     }
     return best;
   }
-  function furnitureHit(x,z,pad=0){
-    let hit=null;const f=state();
-    nearFixtures(x,z,1+pad,1+pad,p=>{if(!hit&&Math.hypot(p.x-x,p.z-z)<p.hw+pad&&!f?.broken(p.id))hit=p;});
-    return hit;
-  }
   function impact(c,x,z,y,speed,heading){
     const f=state();if(!f)return false;
     let p=record(c)||(c?.id&&Object.hasOwn(GRContent.props,c.kind)?c:null);
@@ -245,25 +215,6 @@ const GRPropEffects = (() => {
     const a=action.getActor(),p=a&&nearPane(a.x,a.z,a.y,2.05);
     if((p?.id||null)===action.current)return;
     action.current=p?.id||null;action.button.hidden=!p;
-  }
-  function intact2D(ctx,cx,cz,rx,rz){
-    const f=state();
-    nearFixtures(cx,cz,rx,rz,p=>{
-      if(f?.broken(p.id))return;
-      ctx.save();ctx.translate(p.x,p.z);ctx.rotate(p.h);
-      ctx.fillStyle='#292d32';ctx.fillRect(-.25,.08,.61,.38);
-      if(p.kind==='hydrant'){
-        ctx.fillStyle='#963d28';ctx.fillRect(-.35,-.13,.7,.26);
-        ctx.fillStyle='#ca6b43';ctx.beginPath();ctx.arc(0,0,.23,0,Math.PI*2);ctx.fill();
-      }else if(p.kind==='mailbox'){
-        ctx.fillStyle='#3f5264';ctx.fillRect(-.32,-.28,.64,.56);
-        ctx.fillStyle='#91a1a7';ctx.fillRect(-.28,-.24,.52,.09);
-      }else{
-        ctx.fillStyle='#7a7c76';ctx.fillRect(-.15,-.15,.3,.35);
-        ctx.fillStyle='#c1b696';ctx.beginPath();ctx.ellipse(0,-.09,.32,.25,0,0,Math.PI*2);ctx.fill();
-      }
-      ctx.restore();
-    });
   }
   // Triangle geometry is batched into one small stream, with a hard per-frame budget.
   const limit=64000*6;
@@ -440,23 +391,8 @@ const GRPropEffects = (() => {
     gl.drawArrays(gl.TRIANGLES,0,cursor/6);if(cull)gl.enable(gl.CULL_FACE);
     gl.bindVertexArray(null);gl.useProgram(previousProgram);
   }
-  function render2D(ctx,cx,cz,rx,rz){
-    intact2D(ctx,cx,cz,rx,rz);
-    state()?.near(cx,cz,Math.hypot(rx,rz)+6,(p,age,dir)=>{
-      if(Math.abs(p.x-cx)>rx+6||Math.abs(p.z-cz)>rz+6)return;
-      cursor=0;damaged(p,Math.max(0,age),dir||0);
-      let last=-1;
-      for(let i=0;i<cursor;i+=18){
-        const v=(Math.round(geometry[i+3]*240)<<16)|(Math.round(geometry[i+4]*240)<<8)|Math.round(geometry[i+5]*240);
-        if(last!==v){ctx.fillStyle='#'+v.toString(16).padStart(6,'0');last=v;}
-        ctx.beginPath();
-        for(let j=0;j<18;j+=6){const x=geometry[i+j],z=geometry[i+j+2]-(geometry[i+j+1]-p.y)*.33;if(!j)ctx.moveTo(x,z);else ctx.lineTo(x,z);}
-        ctx.closePath();ctx.fill();
-      }
-    });
-  }
-  return {hoodRecord,hidden,syncTile,pushVisible,fenceHidden,impact,giveWay,furnitureHit,nearPane,describeGlass,registerGlass,releaseGlass,syncGlass,
-    loadOverhead,render3D,render2D,glassAction,updateGlassAction,get loaded(){return loaded;},isFixture:k=>!!kindFor(k)};
+  return {hidden,syncTile,pushVisible,fenceHidden,impact,giveWay,registerGlass,releaseGlass,syncGlass,
+    render3D,glassAction,updateGlassAction,isFixture:k=>!!kindFor(k)};
 })();
 
 
@@ -852,10 +788,6 @@ uniform highp sampler2D uGrLift; float grLiftAt(vec2 xz){if((abs(xz.x+3730.)<=67
   ];
   const frontage={id:'eastown-sidewalk',art:'street',x:3395,y:46.77,z:1303.15,a:.015,w:0,depth:0,boxes:[]};
   const xz=(p,x,z)=>[p.x+x*Math.cos(p.a)+z*Math.sin(p.a),p.z-x*Math.sin(p.a)+z*Math.cos(p.a)];
-  const br=10, walls=11, mortar=7, roof=18, wood=16, honey=28, shadow=31,
-    dark=30, burg=29, jade=35, elm=14, glass=34, warm=59,
-    pave=3, stone=6, white=13, cream=58, navy=57, signWhite=56,
-    teal=62, rust=63, steel=37, cleanWood=55, globe=48;
   // Slots are local to these draw calls. Textures are reused only where they look natural.
   const palette={
     10:[.62,.29,.19,'brick'],11:[.84,.83,.74,'brick'],7:[.53,.47,.40,'concrete'],
@@ -905,7 +837,6 @@ uniform highp sampler2D uGrLift; float grLiftAt(vec2 xz){if((abs(xz.x+3730.)<=67
 /* Original period-inspired indoor playtest layouts; not surveys of actual sites. */
 (() => {
   'use strict';
-  const color={oak:'#936c4b',tile:'#8f9390',blue:'#516168',carpet:'#74605a',green:'#586969',marble:'#aca69a',cream:'#dbc4a3',navy:'#747b7c',red:'#9d7970',sage:'#82876c',bone:'#bcb09f'};
   const room=(name,x,z,w,d,f)=>({name,x,z,w,d,f});
   function prop(kind,x,z,w,d,h,palette){return {kind,x,z,w,d,h,palette};}
   const rooms={
@@ -1012,11 +943,10 @@ uniform highp sampler2D uGrLift; float grLiftAt(vec2 xz){if((abs(xz.x+3730.)<=67
   }
   // v16.85: api.onTalk(roomId, personId) returns a conversation: {lines:[[who,text],…], ask:{yes:{label,lines,act},
   // no:{…}}}. The interior shows it a line at a time (E, Enter or Next), then the two answers (Y or N, or a tap).
-  const p={x:0,z:0,walk:0,dir:[0,1],room:''}, keys=new Set(), api={open,close,isOpen:()=>!!current,has:id=>Object.hasOwn(rooms,id),onClose:null,onTalk:null,
-    talking:()=>!!talk,talk:()=>startTalk(),advance:()=>advance(),answer:id=>answer(id),near:()=>nearPerson()?.id||null,
-    position:()=>current?{x:p.x,z:p.z,yaw,room:inId,speed:p.speed}:null,walkTo:(x,z)=>{if(current&&!collides(current,x,z)){p.x=x;p.z=z;return true;}return false;}};
+  const p={x:0,z:0,walk:0,dir:[0,1],room:''}, keys=new Set(), api={open,close,isOpen:()=>!!current,has:id=>Object.hasOwn(rooms,id),onTalk:null,
+    talking:()=>!!talk};
   let talk=null, prompt=null, panel=null;
-  let current=null, stage, canvas, ctx, heading, place, raf=0, before=0, savedFocus, inId='', view={w:0,h:0,dpr:1,s:1,ox:0,oy:0}, lastAnnounced='';
+  let current=null, stage, canvas, ctx, heading, place, raf=0, before=0, savedFocus, inId='', lastAnnounced='';
   const TALK_REACH=1.75;
   function nearPerson(){
     let best=null,d=TALK_REACH;
@@ -1200,30 +1130,27 @@ uniform highp sampler2D uGrLift; float grLiftAt(vec2 xz){if((abs(xz.x+3730.)<=67
     (asking?panel.querySelector('[data-answer=yes]'):panel.querySelector('.gri-next')).focus({preventScroll:true});
   }
   function advance(){
-    if(!talk)return false;
-    if(talk.ask&&!talk.answered&&talk.i>=talk.lines.length-1)return false; // waiting for an answer
+    if(!talk)return;
+    if(talk.ask&&!talk.answered&&talk.i>=talk.lines.length-1)return; // waiting for an answer
     talk.i++;
     if(talk.i>=talk.lines.length)endTalk();else showTalk();
-    return true;
   }
   function answer(id){
-    if(!talk||talk.answered||talk.i<talk.lines.length-1||!talk.ask?.[id])return false;
+    if(!talk||talk.answered||talk.i<talk.lines.length-1||!talk.ask?.[id])return;
     const a=talk.ask[id];talk.answered=id;
     if(typeof a.act==='function')a.act();
     talk.lines.push(...(a.lines||[]));talk.i++;
     if(talk.i>=talk.lines.length)endTalk();else showTalk();
-    return true;
   }
   function endTalk(){talk=null;if(panel)panel.hidden=true;stage?.querySelector('.gri-exit')?.focus({preventScroll:true});updatePrompt();}
   // Enter or Space on a focused button press that button natively.
   const onButton=()=>document.activeElement?.tagName==='BUTTON'&&typeof stage.contains==='function'&&stage.contains(document.activeElement);
   function talkKey(e,down,native){
-    if(!down||e.repeat)return true;
-    if(e.code==='Escape'){endTalk();return true;}
+    if(!down||e.repeat)return;
+    if(e.code==='Escape'){endTalk();return;}
     if(e.code==='KeyY')answer('yes');
     else if(e.code==='KeyN')answer('no');
     else if(e.code==='KeyE'||((e.code==='Enter'||e.code==='Space')&&!native))advance();
-    return true;
   }
   function key(e,down){
     if(!current)return;
@@ -1340,15 +1267,13 @@ uniform highp sampler2D uGrLift; float grLiftAt(vec2 xz){if((abs(xz.x+3730.)<=67
   function close() {
     if(!current)return false;
     roomMode(false);
-    const id=inId,shop=current.shop;talk=null;if(panel)panel.hidden=true;if(prompt)prompt.hidden=true;
+    const shop=current.shop;talk=null;if(panel)panel.hidden=true;if(prompt)prompt.hidden=true;
     current=null;inId='';keys.clear();cancelAnimationFrame(raf);
     for(const b of stage.querySelectorAll('.held'))b.classList.remove('held');
     document.getElementById('millTerm')?.close();stage.querySelector('.houseTools')?.remove();GRRoomView.leave();camKeys.clear();stage.close();if(savedFocus?.isConnected)savedFocus.focus({preventScroll:true});
-    if(shop)GRStores.leave(stage);else if(typeof api.onClose==='function')api.onClose(id);
+    if(shop)GRStores.leave(stage);
     return true;
   }
-  // Node test support, not exposed to the browser.
-  if(typeof module==='object'&&module.exports)module.exports={rooms,collides,locationAt};
-  else window.GRInteriors=api;
+  window.GRInteriors=api;
 })();
 

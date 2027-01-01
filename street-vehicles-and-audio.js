@@ -115,19 +115,7 @@ globalThis.GRWheelMotion=(()=>{
     const bound=lock(c.model,c.v),wanted=Math.max(-bound,Math.min(bound,curvature));
     c.frontTireYaw=(c.frontTireYaw||0)+(wanted-(c.frontTireYaw||0))*(1-Math.exp(-9*dt));
   }
-  function overhead(ctx,c,angle,rear,hw,front,back,steer){
-    const phase=[angle+.94,angle+.35,angle+rear+1.62,angle+rear+2.1];
-    for(let i=0;i<4;i++){
-      const side=i%2?1:-1,x=side*(hw-.045),z=i<2?-front*.60:back*.61;
-      ctx.save();ctx.translate(x,z);
-      if(i<2&&steer)ctx.rotate(frontAngle(c.model,steer,side>0));
-      ctx.fillStyle='#242625';ctx.fillRect(-.089,-.29,.178,.58);
-      ctx.fillStyle='#828581';ctx.fillRect(-.069,.21*Math.sin(phase[i])-.029,.138,.058);
-      ctx.restore();
-    }
-  }
-  const radius={"coupe":0.331,"pickup":0.406,"trail":0.397,"estate":0.339,"compact":0.323,"sunset":0.361,"breeze":0.363,"wagon":0.3302,"sedan":0.3335,"hatch":0.3333,"van":0.3773,"cruiser":0.3652,"police":0.3652,"taxi":0.3652,"classic":0.4551,"truck":0.4071,"fullsize":0.355,"ray93":0.2862,"furbz95":0.322,"angel95":0.388,"tcup93":0.2807,"swat04":0.4059};
-  return {roll,roadRig,car,freight,overhead,radius,frontAngle,lock,streetSteer};
+  return {roll,roadRig,car,freight,frontAngle,lock,streetSteer};
 })();
 
 // The tractor follows its road graph. Its trailer's fixed rear axle follows the physical hitch.
@@ -211,23 +199,12 @@ globalThis.GRFreight=(()=>{
     }
     return g;
   }
-  function overhead(ctx,c){
-    function part(p,render){ctx.save();ctx.translate(p.x,p.z);ctx.rotate(p.h);render();ctx.restore();}
-    function box(col,x,y,w,h){ctx.fillStyle=col;ctx.fillRect(x,y,w,h);}
-    part(c,()=>{box('#333837',-.79,-2.87,1.58,5.73);for(const y of [-1.98,1.09,2.24])box('#20201f',-1.22,y-.35,2.44,.70);
-      box('#953b3e',-.92,-2.8,1.84,2.13);box('#84373a',-1.10,-1.07,2.20,1.94);box('#3e5058',-.95,-1.07,1.90,.54);
-      box('#b4b6af',-1.11,-2.90,2.22,.15);box('#b45b52',-.94,-.37,1.88,.75);});
-    part(c.freight,()=>{box('#5c6260',-1.23,-5.63,2.46,11.26);box('#bbbbaf',-1.14,-5.54,2.28,11.07);
-      for(let i=0;i<7;i++)box('#a0a39d',-1.10,-4.50+i*1.50,2.20,.04);
-      box('#ab4941',-.95,5.47,.29,.12);box('#ab4941',.66,5.47,.29,.12);});
-  }
-  return {attach,update,hit,mesh,overhead};
+  return {attach,update,hit,mesh};
 })();
 
 // Road centerlines are sampled from this map's asphalt triangles in decimeters.
 // Keep surface streets and overpasses in separate graphs, including their deck elevation.
 const GRTraffic = (() => {
-  const cell = (x,z) => Math.floor(x/96)+','+Math.floor(z/96);
   const models=Object.keys(GRContent.vehicles).filter(key=>GRContent.vehicles[key].traffic);
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function gridNear(map,x,z,r){
@@ -662,7 +639,6 @@ const GRTraffic = (() => {
         c.h+=yaw;GRWheelMotion.streetSteer(c,yaw,advance,dt);
         if(c.r.id===12266||c.r.id===12265)c.pitch=(c.pitch||0)+(Math.atan(desired.slope)-(c.pitch||0))*Math.min(1,dt*13);
         else c.pitch=Math.atan(desired.slope);   // positive lifts the nose (vdMatrix); this was negated before v16.26
-        c.wheel=(c.wheel+(c.pass?Math.hypot(advance,lateral):advance)/.32)%(Math.PI*2);
         if(c.freight)GRFreight.update(c,advance);
         c.wait=Math.abs(c.v)<.2?c.wait+dt:0;
       }
@@ -707,7 +683,7 @@ const GRTraffic = (() => {
       }
       c.signal=Math.sign(side);
     }
-    return {cars,lanes:graph,hit,reset,update,entry,remove,shifts,districtPass};
+    return {cars,lanes:graph,hit,reset,update,entry,remove,districtPass};
   }
   function create(rows,controls,random=Math.random){
     const dataset=Array.isArray(rows)?{rows}:rows;
@@ -735,13 +711,12 @@ const GRTraffic = (() => {
 const GRTireTrails=(()=>{
   const capacity=640,lifetime=90;
   function create(){
-    const marks=new Array(capacity),smoke=[];
+    const marks=new Array(capacity);
     let first=0,count=0,time=0,smokeCredit=0,sprayCredit=0,nextWheel=0,gpu=null;
     const lastBy={rear:null,front:null};
     function advance(dt){
       time+=dt;
       while(count&&time-marks[first].time>=lifetime){first=(first+1)%capacity;count--;}
-      while(smoke.length&&time-smoke[0].time>=1.6)smoke.shift();
     }
     function add(a,b,alpha,snow,phase,halfWidth){
       if(count===capacity){first=(first+1)%capacity;count--;}
@@ -828,7 +803,6 @@ const GRTireTrails=(()=>{
         const vx=cs*out*spread+.23-sn*back,vz=sn*out*spread+.14+cs*back;
         if(emit)emit({x:p[0],y:p[1]+.17,z:p[2],vx,vy:.73,vz,drag:.16,life:1.6,s0:.42,s1:1.70,
           c0:[.72,.72,.70,.30+.14*slip],c1:[.73,.74,.75,0]});
-        else {if(smoke.length===32)smoke.shift();smoke.push({x:p[0],z:p[2],vx,vz,time});}
       }
     }
     // A short burst of droplets thrown back and up off a tyre.
@@ -836,22 +810,6 @@ const GRTireTrails=(()=>{
       const back=1.8+.22*speed,lift=1+.6*Math.random(),wide=(.25+.5*Math.random())*out;
       emit({x,y:y+.12,z,vx:-sn*back+cs*wide,vy:lift,vz:cs*back+sn*wide,g:-9.8,drag:.8,life:.36+.14*Math.random(),
         s0:.12,s1:.55,c0:[.86,.9,.94,.42*amount],c1:[.88,.92,.95,0]});
-    }
-    function draw2D(ctx,x,z,rx,rz,snow){
-      if(!count)return;
-      ctx.save();ctx.lineCap='butt';ctx.strokeStyle=snow?'#42525d':'#16191c';
-      each(snow,(m,a)=>{
-        if(Math.abs(m.b[0]-x)>rx+3||Math.abs(m.b[2]-z)>rz+3)return;
-        ctx.lineWidth=m.halfWidth?m.halfWidth*2:.25;
-        ctx.globalAlpha=a;ctx.beginPath();ctx.moveTo(m.a[0],m.a[2]);ctx.lineTo(m.b[0],m.b[2]);ctx.stroke();
-      });ctx.restore();
-    }
-    function smoke2D(ctx){
-      if(!smoke.length)return;
-      ctx.save();ctx.fillStyle='#d6d6d0';
-      for(const p of smoke){const age=time-p.time,f=age/1.6;ctx.globalAlpha=.36*(1-f);
-        ctx.beginPath();ctx.arc(p.x+p.vx*age,p.z+(p.vz-.23)*age,.24+.65*f,0,Math.PI*2);ctx.fill();}
-      ctx.restore();
     }
     function draw3D(gl,compile,vp,eye,snow,restore){
       if(!count)return;
@@ -880,7 +838,7 @@ const GRTireTrails=(()=>{
       if(cull)gl.enable(gl.CULL_FACE);
       gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);gl.useProgram(restore);
     }
-    return {oil(x,y,z,s,c,r){add([x-s*r,y,z+c*r],[x+s*r,y,z-c*r],.82,false,0);},advance,sample,draw2D,smoke2D,draw3D,each,get count(){return count;}};
+    return {oil(x,y,z,s,c,r){add([x-s*r,y,z+c*r],[x+s*r,y,z-c*r],.82,false,0);},advance,sample,draw3D,each,get count(){return count;}};
   }
   const vertex=`#version 300 es
 uniform highp sampler2D uGrLift; float grLiftAt(vec2 xz){if((abs(xz.x+3730.)<=672.&&(xz.y>=-2120.&&xz.y<=507.))||(abs(xz.x+3940.)<=832.&&(xz.y>=5212.4&&xz.y<=7510.))||((xz.x>=-330.&&xz.x<=2912.)&&abs(xz.y-7270.)<=832.))return 0.; ivec2 n=textureSize(uGrLift,0); if(n.x<2)return 0.; vec2 f=clamp((xz-vec2(-3120.0,-2360.0))*0.025,vec2(0.),vec2(n)-1.001); ivec2 i=ivec2(f); vec2 a=f-vec2(i); float h10=texelFetch(uGrLift,i+ivec2(1,0),0).r,h01=texelFetch(uGrLift,i+ivec2(0,1),0).r; if(a.x+a.y<1.){ float h00=texelFetch(uGrLift,i,0).r; return h00+(h10-h00)*a.x+(h01-h00)*a.y; } float h11=texelFetch(uGrLift,i+ivec2(1,1),0).r; return h11+(h01-h11)*(1.-a.x)+(h10-h11)*(1.-a.y); } vec4 grL(vec4 w){ float h=grLiftAt(w.xz); w.y+=h; return w; }     layout(location=0) in vec3 aStart;
@@ -903,7 +861,7 @@ uniform highp sampler2D uGrLift; float grLiftAt(vec2 xz){if((abs(xz.x+3730.)<=67
       vec3 color=mix(vec3(.055,.061,.065),vec3(.27,.32,.36),style.y);
       o=vec4(color,style.x*edge*tread);
     }`;
-  return {create,vertex,fragment,capacity,lifetime};
+  return {create,vertex,fragment};
 })();
 
 
@@ -1321,7 +1279,7 @@ const GRDrive = (() => {
       s.lateralAccel=approach(s.lateralAccel,clamp((oldSide*cs-before*sn)*(Math.exp(-recovery*t)-1)/t,-16,16),7,t);
     }
   }
-  return Object.freeze({state,profile,speed,bodyProbe,advance,feel,wetOf,CLASS,KIND,CAPS});
+  return Object.freeze({state,profile,speed,bodyProbe,advance,feel,CLASS,CAPS});
 })();
 
 
@@ -1413,7 +1371,7 @@ const GRVehicleAudio = (() => {
     let phase=0,high=0,low=0,wander=0;
     const a=1-Math.exp(-tau*480/sr),b=1-Math.exp(-tau*2840/sr),w=1-Math.exp(-tau*18/sr);
     for(let i=0;i<n;i++){
-      const t=i/sr,u=i/n,noise=rand();high+=b*(noise-high);low+=a*(noise-low);wander+=w*(noise-wander);
+      const u=i/n,noise=rand();high+=b*(noise-high);low+=a*(noise-low);wander+=w*(noise-wander);
       const hz=loop?870+150*Math.sin(tau*u*2)+66*Math.sin(tau*u*5)+290*wander
         :kind==='launch'?1470-660*u+110*Math.sin(Math.PI*u)+130*wander
         :480-198*u+50*Math.cos(Math.PI*3*u);
@@ -1800,7 +1758,7 @@ const GRRoadAudio=(()=>{
     }
     function silence(){surroundings.stop();places?.silence();stopEngines();}
     function dispose(){silence();surroundings.dispose();places?.dispose();player.dispose();traffic.dispose();trim.disconnect();}
-    return {update,silence,dispose,volume,places};
+    return {update,silence,dispose,volume};
   }
   return {create};
 })();

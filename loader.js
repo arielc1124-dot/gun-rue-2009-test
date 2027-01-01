@@ -14,8 +14,6 @@
       if (t === undefined) throw new Error('City data "' + name + '" did not load.');
       return JSON.parse(t);
     },
-    has: name => text.has(name),
-    get names() { return [...text.keys()]; },
   };
   const total = manifest.data.reduce((a, d) => a + d[2], 0) || 1;
   let bytes = 0, count = 0;

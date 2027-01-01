@@ -1,9 +1,8 @@
 
 ;/* @street-part tree-canopies.js */
-// Tree silhouettes and overhead footprints share the placements in the city and district meshes.
+// Tree silhouettes share the placements in the city and district meshes.
 const GRTrees = (() => {
   const atlasPath='tex/tree-crowns.png';
-  const tileKey=(x,z)=>x+','+z;
   let page=null, atlas=null;
   async function load(gl) {
     const [geometry,image]=await Promise.all([
@@ -202,48 +201,7 @@ const GRTrees = (() => {
       }
     }
   }
-  let footprints=null,sprites=null;
-  async function loadOverhead(){
-    try{
-      const img=new Image();img.src=atlasPath;
-      const [buf]=await Promise.all([fetch('aerial/tree-crowns.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer();}),img.decode()]);
-      const data=new DataView(buf),cells=new Map();
-      for(let i=0;i+6<=data.byteLength;i+=6){
-        const x=data.getInt16(i,true)*.25,z=data.getInt16(i+2,true)*.25;
-        const key=tileKey(Math.floor(x/80),Math.floor(z/80));let a=cells.get(key);
-        if(!a){a=[];cells.set(key,a);} a.push(i);
-      }
-      const pics=[];
-      for(let i=0;i<8;i++){
-        const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
-        const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.translate(32,32);ctx.rotate((i%4)*Math.PI/2);
-        ctx.drawImage(img,img.width/2,img.height/2,img.width/2,img.height/2,-32,-32,64,64);
-        if(i>=4){ctx.globalCompositeOperation='source-atop';ctx.fillStyle='rgba(18,61,55,.40)';ctx.fillRect(-32,-32,64,64);}
-        pics.push(canvas);
-      }
-      footprints={data,cells};sprites=pics;
-    }catch(e){console.warn('Overhead crowns',e.message);}
-  }
-  function overhead(ctx,cx,cz,rx,rz) {
-    if(!footprints)return;
-    const {data,cells}=footprints;
-    for(let gz=Math.floor((cz-rz-10)/80);gz<=Math.floor((cz+rz+10)/80);gz++)for(let gx=Math.floor((cx-rx-10)/80);gx<=Math.floor((cx+rx+10)/80);gx++){
-      const bin=cells.get(tileKey(gx,gz));if(!bin)continue;
-      for(const i of bin){
-        const x=data.getInt16(i,true)*.25,z=data.getInt16(i+2,true)*.25,r=data.getUint8(i+4)/12;
-        if(Math.abs(x-cx)>rx+r||Math.abs(z-cz)>rz+r||GRRooseveltRoads.reserved(x,z,.8)||GRRooseveltRetirement.replaced(x,z,r)||GRMedicalClear.replaced(x,z,r)||window.GRHallFactories?.replaced(x,z)||window.GRDowntownDetail?.replaced(x,z,r))continue;
-        if(data.getUint8(i+5)===2) {
-          if(GRPropEffects.loaded)continue;
-          ctx.fillStyle='#504c44';ctx.fillRect(x-.19,z-.19,.38,.38);
-          ctx.beginPath();ctx.ellipse(x-.12,z-.18,.43,.34,0,0,Math.PI*2);ctx.fillStyle='#c9c1a4';ctx.fill();
-          continue;
-        }
-        const pic=sprites[(Math.abs((x*4)|0)%4)+4*data.getUint8(i+5)];
-        ctx.drawImage(pic,x-r,z-r,r*2,r*2);
-      }
-    }
-  }
-  return {load,bind,groups,prepareMesh,fixed,addPosts,districtLights,glows,loadOverhead,overhead};
+  return {load,bind,groups,prepareMesh,fixed,addPosts,districtLights,glows};
 })();
 
 
@@ -271,8 +229,7 @@ const GRFaces = (() => {
     // One blink per irregular window. The closing phase is faster than the reopening.
     const cycle=4.1+noise(seed+3)*1.6, time=t+noise(seed+31)*cycle;
     const block=Math.floor(time/cycle), pos=time-block*cycle-.35-noise(seed+block*.93)*(cycle-1.35);
-    const lid=age=>age<0||age>.185?0:age<.064?ease(age/.064):1-ease((age-.064)/.121);
-    return Math.max(lid(pos),noise(seed+block+10)>.88?lid(pos-.255):0);
+    return Math.max(pulse(pos),noise(seed+block+10)>.88?pulse(pos-.255):0);
   }
   // One quick blink: closing is faster than reopening.
   const pulse=age=>age<0||age>.185?0:age<.064?ease(age/.064):1-ease((age-.064)/.121);
@@ -385,7 +342,7 @@ const GRFaces = (() => {
     const lid=Math.max(blinkAt(now,seed),pulse(startled),steel?pulse(startled-.27):0,pulse(now-(p.faceBlinkAt??-9)));
     return value(jaw*fade)+64*value(lid*fade)+4096*value(round)+262144*(32+Math.round(31*p.faceMood*fade));
   }
-  return Object.freeze({profile,voice,line,sample,blinkAt,react,finish,passGlance});
+  return Object.freeze({profile,voice,line,sample,finish,passGlance});
 })();
 
 
@@ -779,7 +736,6 @@ globalThis.GRHandsetModel = (() => {
   function mountPoint(m,x,y,z) {
     return add(m.center,add(scale(m.right,x),add(scale(m.up,y),scale(m.front,z))));
   }
-  polvoMount.speaker=mountPoint(polvoMount,0,.050,.008);
   // The other six retargeted cast meshes share an A-pose. Their hand is narrower than Polvo's.
   const castMount={joint:12,center:[-.307,.8715,.0135],right:[.297,-.065,.938],
     up:[-.228,-.966,-.006],front:[.9,-.216,-.30]};
@@ -970,6 +926,6 @@ globalThis.GRHandsetModel = (() => {
     putColumn(wristFrame,3,sub(h,vector(wristFrame,rest[2])));
     rows.set(wristFrame,12*12);
   }
-  return Object.freeze({attach,texture,overlay,polvoMount});
+  return Object.freeze({attach,texture,overlay});
 })();
 

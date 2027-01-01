@@ -295,7 +295,7 @@ const GRController=(()=>{
     update();requestAnimationFrame(poll);
     return handoff;
   }
-  return {install,drive,look,move,axis};
+  return {install,drive,look,move};
 })();
 globalThis.GRController=GRController;
 
@@ -719,9 +719,9 @@ globalThis.GRHeist=(()=>{
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=bandAt(row,x/w*.1,1.5-y/h*.06);img.data.set([...c.map(v=>Math.round(v*255)),255],(y*w+x)*4);}
     g.putImageData(img,0,0);
   }
-  return {catalog,ink,inkColour,bandAt,swatch,palette:()=>catalog.flatMap(row=>row.rgb),index:()=>catalog.indexOf(sponsor),
+  return {catalog,palette:()=>catalog.flatMap(row=>row.rgb),index:()=>catalog.indexOf(sponsor),
     active:()=>enabled&&GRSandbox.on,color:()=>sponsor.rgb,selected:()=>sponsor.id,crew:()=>enabled&&GRSandbox.on?sponsor.id:null,
-    snapshot,restore,reset:()=>restore(null),install,refresh:()=>paintMenu?.()};
+    snapshot,restore,install,refresh:()=>paintMenu?.()};
 })();
 
 
@@ -889,7 +889,7 @@ globalThis.GRPhoneUI = (() => {
       }));
       empty.hidden = items.length > 0; list.hidden = !items.length;
     });
-    ui = {hud, status, caller, subtitle, actions, answer, dismiss, end, yes, no, test, ray, inbox: list};
+    ui = {hud, status, caller, subtitle, actions, answer, dismiss, end, yes, no, test, ray};
     dialog.addEventListener('close', shortcuts);
     update(globalThis.GRPhoneCall?.state || latest);
   }
@@ -1307,7 +1307,7 @@ const GRSession = (() => {
   function pose(p){return {x:p.x,y:p.y||0,z:p.z,h:p.h};}
   function validPose(p){return p&&['x','y','z','h'].every(k=>Number.isFinite(p[k])&&Math.abs(p[k])<100000);}
   function distanceLabel(m){return (m/1609.344).toFixed(2)+' mi';}
-  return {attach, settings, pose, validPose, distanceLabel, parseBackup, get paused(){return !!globalThis.GRReloadGraphics||!!dialog?.open||!!globalThis.GRTakeout?.active||!!globalThis.GRGunShop?.active||!!globalThis.GRStores?.active||!!globalThis.GRHandset?.active;},
+  return {attach, settings, pose, validPose, distanceLabel, get paused(){return !!globalThis.GRReloadGraphics||!!dialog?.open||!!globalThis.GRTakeout?.active||!!globalThis.GRGunShop?.active||!!globalThis.GRStores?.active||!!globalThis.GRHandset?.active;},
     autosave:(reason,force)=>attach.autosave?.(reason,force)??false, offerContinue:()=>attach.offerContinue?.()??false,
     reloadInto:which=>attach.reloadInto?.(which)};
 })();
@@ -1404,10 +1404,8 @@ const GRHudActivity=(()=>{
     if(s.stopped)revealUntil=Math.max(revealUntil,now+1000);
     const want=(mode==='drive'||mode==='race')&&!s.paused&&now>=revealUntil;
     if(want!==quiet){quiet=want;document.body.classList.toggle('gr-hud-quiet',quiet);}
-    return {mode,quiet};
   }
-  function reset(){mode='';signature=null;revealUntil=0;if(quiet){quiet=false;document.body.classList.remove('gr-hud-quiet');}}
-  return {update,reset,QUIET,REVEAL};
+  return {update};
 })();
 
 
@@ -1496,13 +1494,12 @@ const GRCashDrop=(()=>{
     while(drops.length>=TUNE.stacks)drops.shift();
     const by=Number.isFinite(p.y)?p.y:0,d={id:++seq,amount,x:p.x,y:by+.9,z:p.z,
       a:(env.random||Math.random)()*Math.PI*2,age:0,claimed:false,body:p,laid:false,ground:by,person:p.id};
-    follow(d,env,0);drops.push(d);
-    env.dropped?.(d);
+    follow(d,env);drops.push(d);
     return d;
   }
   // While falling, the bills keep beside the (maybe sliding) body; once they land and the body is still, or the body
   // is gone, they are laid on the ground for good and the body is let go.
-  function follow(d,env,dt){
+  function follow(d,env){
     const p=d.body;
     if(p&&!p.gone){
       const right=(p.a||0)+Math.PI/2,x=p.x+Math.sin(right)*TUNE.side,z=p.z+Math.cos(right)*TUNE.side;
@@ -1518,10 +1515,9 @@ const GRCashDrop=(()=>{
     }
   }
   function claim(d,env){
-    if(d.claimed)return 0;
+    if(d.claimed)return;
     d.claimed=true;const i=drops.indexOf(d);if(i>=0)drops.splice(i,1);
     env.credit(d.amount);env.flash?.(d.amount);env.sound?.();
-    return d.amount;
   }
   // Each frame: watch for the first knockout or death, let bills fall and settle, pick up, expire.
   function step(dt,env,people){
@@ -1529,23 +1525,22 @@ const GRCashDrop=(()=>{
     const who=env.player?.();
     for(let i=drops.length-1;i>=0;i--){
       const d=drops[i];d.age+=dt;
-      if(d.age>=TUNE.life){drops.splice(i,1);env.expired?.(d);continue;}
-      if(!d.laid){follow(d,env,dt);continue;}
+      if(d.age>=TUNE.life){drops.splice(i,1);continue;}
+      if(!d.laid){follow(d,env);continue;}
       if(who&&Math.hypot(who.x-d.x,who.z-d.z)<=TUNE.reach&&Math.abs(who.y-d.y)<=TUNE.rise)claim(d,env);
     }
     if(gainTimer>0&&(gainTimer-=dt)<=0&&gain)gain.classList.remove('on');
   }
   // "+$12" beside the cash. The element is made on first use, after the cash in the HUD.
-  function flash(amount,doc=globalThis.document){
-    const cash=doc?.getElementById?.('cash');if(!cash)return null;
+  function flash(amount){
+    const cash=document.getElementById('cash');if(!cash)return;
     if(!gain||!gain.isConnected){
-      gain=doc.getElementById('cashGain')||doc.createElement('div');gain.id='cashGain';gain.setAttribute?.('aria-live','polite');
+      gain=document.getElementById('cashGain')||document.createElement('div');gain.id='cashGain';gain.setAttribute?.('aria-live','polite');
       if(gain.parentNode!==cash.parentNode)cash.parentNode.insertBefore(gain,cash.nextSibling);
     }
     gain.textContent='+$'+amount;
     if(Number.isFinite(cash.offsetTop))gain.style.top=cash.offsetTop+'px';
     gain.classList.remove('on');void gain.offsetWidth;gain.classList.add('on');gainTimer=TUNE.flash;
-    return gain;
   }
   // A small stack of folded bills: four notes, each turned a little, with a paper band.
   function build(gl){
@@ -1577,18 +1572,17 @@ const GRCashDrop=(()=>{
   }
   // Drawn with the weapon program (world-space model matrix, like the supply pickups).
   function draw(gl,uM,eye,time){
-    if(!drops.length)return 0;
-    mesh??=build(gl);let n=0;
+    if(!drops.length)return;
+    mesh??=build(gl);
     for(const d of drops){
       if(Math.hypot(d.x-eye[0],d.z-eye[2])>TUNE.draw)continue;
       const a=d.a+time*TUNE.spin,c=Math.cos(a),s=Math.sin(a);
       gl.uniformMatrix4fv(uM,false,[c,0,-s,0,0,1,0,0,s,0,c,0,d.x,d.y,d.z,1]);
-      gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.n,gl.UNSIGNED_SHORT,0);n++;
+      gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.n,gl.UNSIGNED_SHORT,0);
     }
-    return n;
   }
   function clear(){drops.length=0;}
-  return {TUNE,drops,roll,wallet,eligible,defeated,defeat,place,restHeight,step,claim,flash,draw,clear};
+  return {TUNE,drops,wallet,eligible,defeat,step,flash,draw,clear};
 })();
 
 
@@ -1727,7 +1721,7 @@ const GRUnionMission=(()=>{
       }
     }
   }
-  return {step,begin,talk,retry,snapshot,valid,restore,leaveFor,TUNE,LINES,STOPS,places:M,get state(){return state;},get timer(){return timer;},get runs(){return runs;},
+  return {step,begin,retry,snapshot,valid,restore,leaveFor,TUNE,STOPS,places:M,get state(){return state;},get timer(){return timer;},get runs(){return runs;},
     get active(){return active();},get retryOpen(){return retryT>0;}};
 })();
 

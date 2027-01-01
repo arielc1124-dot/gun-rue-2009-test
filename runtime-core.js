@@ -28,7 +28,7 @@ const GRRuntime = Object.freeze({
   car: {x: 0, y: 0, z: 0, h: Math.PI / 2, v: 0, steer: 0, pitch: 0, roll: 0, waiting: true},
   pedestrians: [],
   patrolCars: [],
-  crime: {wanted: 0, cash: 250, lostT: 0, seenAt: null, seen: false, seenCheck: 0, bustT: 0, busted: 0, t: 0, lastRaise: -99, lastRam: -99,
-            heli: null, msgT: 0, subT: 0, job: null, sprayCool: 0, spawnT: 0, cid: 0, pendingProp: null, near: null, hintT: 0, megT: 0}
+  crime: {wanted: 0, cash: 250, lostT: 0, seenAt: null, seen: false, seenCheck: 0, busted: 0, t: 0, lastRaise: -99,
+            heli: null, msgT: 0, subT: 0, job: null, sprayCool: 0, spawnT: 0, cid: 0, pendingProp: null, hintT: 0, megT: 0}
 });
 globalThis.GRRuntime = GRRuntime;

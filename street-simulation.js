@@ -671,7 +671,7 @@ globalThis.GRVehicleReview=(()=>{
       tint:d.tint===true,hydraulics:d.hydraulics===true,odometer:Number.isFinite(d.odometer)?clamp(d.odometer,0,1e6):0,
       headMode:[0,1,2].includes(d.headMode)?d.headMode:0};
   }
-  return {weather,contact,mechanical,serial,wheels,beamFor,seasons};
+  return {weather,contact,mechanical,serial,beamFor,seasons};
 })();
 
 
@@ -754,7 +754,7 @@ globalThis.GRBakedWorld=(()=>{
     if(o!==buffer.byteLength)throw Error('Invalid district mesh length');
     return records;
   }
-  function init(getBlob,needMeshes=true){
+  function init(getBlob){
     if(ready)return ready;
     readBlob=getBlob||((url)=>fetch(url).then(r=>{if(!r.ok)throw Error('Could not read '+url);return r.blob();}));
     const json=name=>readBlob(name).then(b=>b.text()).then(JSON.parse);
@@ -764,12 +764,12 @@ globalThis.GRBakedWorld=(()=>{
     // is why each pole is put into its cell where it stood before (the register hook of scripts/pack_poles_build.py),
     // not after them. Without the list the street still loads: its poles neither stop a car nor fall, and the console
     // says so.
-    const poles=needMeshes&&typeof GRPackPoles!=='undefined'?json('world/data/pack-poles.json').catch(e=>{console.warn('Street poles:',e.message);return null;}):null;
-    ready=Promise.all([needMeshes?json('world/manifest.json'):null,json('world/data/hall.json'),json('world/data/roosevelt.json'),json('world/data/edges.json'),poles])
+    const poles=typeof GRPackPoles!=='undefined'?json('world/data/pack-poles.json').catch(e=>{console.warn('Street poles:',e.message);return null;}):null;
+    ready=Promise.all([json('world/manifest.json'),json('world/data/hall.json'),json('world/data/roosevelt.json'),json('world/data/edges.json'),poles])
       .then(([index,hall,roosevelt,edges,poles])=>{
-        if(index&&index.version!==1)throw Error('Unknown world manifest');
+        if(index.version!==1)throw Error('Unknown world manifest');
         if(poles)GRPackPoles.use(poles);
-        models=index?.models||{};if(index)GRWorldOcclusion.init(index.occluders,index.modelBounds);GRWorldDistricts({hall,roosevelt,edges});
+        models=index.models||{};GRWorldOcclusion.init(index.occluders,index.modelBounds);GRWorldDistricts({hall,roosevelt,edges});
       });
     return ready;
   }
@@ -915,7 +915,6 @@ window.GRHallFactories = (() => {
   function replaced(x,z,pad=0){
     return broad(x,z)&&(data.clear.some(zone=>inside(zone,x,z,pad)) || inNetwork(x,z,pad));
   }
-  function occupied(x,z,pad=0){return broad(x,z)&&buildings.some(h=>inside(h,x,z,pad));}
   function clearHood(k,x,z,angle=0,length=0){
     if(/^(girder|pcap|pcol|hwlight)$/.test(k)){
       return data.legacyFreeway.some((p,i)=>i&&distanceToLine(...p,...data.legacyFreeway[i-1],x,z)<19.5);
@@ -968,12 +967,11 @@ window.GRHallFactories = (() => {
       if(d<160)glow(px,ground+.2,pz,6.5,1,.64,.32,.2*night,3);
     }
   }
-  return {data,buildings,yards,sites,palette,xz,inside,occupied,replaced,clearHood,filterRows,registerGrid,lamps,glows};
+  return {data,buildings,sites,palette,xz,replaced,clearHood,filterRows,registerGrid,glows};
 })();
 
-// Superseded native architecture and scenery in the Michigan Street campus.
-window.GRMedicalClear=(()=>{
-  const data={"bounds":[804,-405,1283,-199],"clear":[[[816.0,-302.0],[813.17,-300.83],[812.0,-298.0],[812.0,-216.0],[813.17,-213.17],[816.0,-212.0],[890.0,-212.0],[892.83,-213.17],[894.0,-216.0],[894.0,-298.0],[892.83,-300.83],[890.0,-302.0]],[[972.0,-263.0],[969.17,-261.83],[968.0,-259.0],[968.0,-214.0],[969.17,-211.17],[972.0,-210.0],[1009.0,-210.0],[1009.0,-206.0],[1010.17,-203.17],[1013.0,-202.0],[1078.0,-202.0],[1081.33,-203.78],[1087.33,-212.78],[1088.0,-215.0],[1088.0,-288.0],[1086.83,-290.83],[1084.0,-292.0],[1037.0,-292.0],[1034.17,-290.83],[1033.0,-288.0],[1033.0,-263.0]],[[1084.14,-275.04],[1084.0,-274.0],[1084.0,-228.0],[1085.17,-225.17],[1088.0,-224.0],[1126.0,-224.0],[1128.83,-225.17],[1130.0,-228.0],[1130.0,-239.0],[1145.0,-239.0],[1147.83,-240.17],[1149.0,-243.0],[1149.0,-274.0],[1148.86,-275.04],[1147.89,-278.66],[1147.09,-280.2],[1144.24,-283.58],[1143.34,-284.37],[1138.81,-287.27],[1138.06,-287.64],[1132.16,-289.86],[1131.55,-290.04],[1124.68,-291.44],[1124.14,-291.51],[1116.76,-291.99],[1116.24,-291.99],[1108.86,-291.51],[1108.32,-291.44],[1101.45,-290.04],[1100.84,-289.86],[1094.94,-287.64],[1094.19,-287.27],[1089.66,-284.37],[1088.76,-283.58],[1085.91,-280.2],[1085.11,-278.66]],[[1183.0,-375.0],[1180.17,-373.83],[1179.0,-371.0],[1179.0,-350.0],[1179.53,-348.02],[1183.53,-341.02],[1184.78,-339.67],[1193.78,-333.67],[1194.63,-333.24],[1205.63,-329.24],[1206.78,-329.01],[1224.78,-328.01],[1225.3,-328.01],[1252.3,-330.01],[1253.05,-330.14],[1275.05,-336.14],[1277.18,-337.57],[1278.0,-340.0],[1278.0,-384.0],[1276.83,-386.83],[1274.0,-388.0],[1208.0,-388.0],[1205.17,-386.83],[1204.0,-384.0],[1204.0,-375.0]],[[969.21,-298.26],[966.21,-289.26],[966.0,-288.0],[966.0,-276.0],[966.05,-275.34],[968.05,-263.34],[969.41,-260.95],[972.0,-260.0],[1030.0,-260.0],[1032.83,-261.17],[1034.0,-264.0],[1034.0,-285.0],[1033.85,-286.1],[1031.85,-293.1],[1029.68,-295.63],[1016.68,-301.63],[1015.5,-301.97],[999.5,-303.97],[998.77,-303.99],[981.77,-302.99],[981.13,-302.9],[972.13,-300.9]],[[976.0,-397.18],[974.0,-352.18],[975.44,-348.93],[981.44,-343.93],[984.0,-343.0],[1013.72,-343.0],[1027.43,-341.04],[1027.6,-341.02],[1047.6,-339.02],[1048.17,-339.0],[1072.17,-340.0],[1073.66,-340.36],[1084.66,-345.36],[1086.5,-347.06],[1091.5,-356.06],[1092.0,-358.0],[1092.0,-385.0],[1091.33,-387.22],[1083.33,-399.22],[1080.2,-401.0],[1020.2,-404.0],[1019.7,-403.99],[979.7,-400.99],[977.13,-399.79]]]};
+// Superseded native architecture and scenery, one set of outlines per campus.
+const clearZones=data=>{
   const zones=data.clear.map(points=>{
     const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
     return {points,x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)};
@@ -1008,12 +1006,13 @@ window.GRMedicalClear=(()=>{
     return false;
   }
   return {replaced,cutsSegment};
-})();
+};
+window.GRMedicalClear=clearZones({"bounds":[804,-405,1283,-199],"clear":[[[816.0,-302.0],[813.17,-300.83],[812.0,-298.0],[812.0,-216.0],[813.17,-213.17],[816.0,-212.0],[890.0,-212.0],[892.83,-213.17],[894.0,-216.0],[894.0,-298.0],[892.83,-300.83],[890.0,-302.0]],[[972.0,-263.0],[969.17,-261.83],[968.0,-259.0],[968.0,-214.0],[969.17,-211.17],[972.0,-210.0],[1009.0,-210.0],[1009.0,-206.0],[1010.17,-203.17],[1013.0,-202.0],[1078.0,-202.0],[1081.33,-203.78],[1087.33,-212.78],[1088.0,-215.0],[1088.0,-288.0],[1086.83,-290.83],[1084.0,-292.0],[1037.0,-292.0],[1034.17,-290.83],[1033.0,-288.0],[1033.0,-263.0]],[[1084.14,-275.04],[1084.0,-274.0],[1084.0,-228.0],[1085.17,-225.17],[1088.0,-224.0],[1126.0,-224.0],[1128.83,-225.17],[1130.0,-228.0],[1130.0,-239.0],[1145.0,-239.0],[1147.83,-240.17],[1149.0,-243.0],[1149.0,-274.0],[1148.86,-275.04],[1147.89,-278.66],[1147.09,-280.2],[1144.24,-283.58],[1143.34,-284.37],[1138.81,-287.27],[1138.06,-287.64],[1132.16,-289.86],[1131.55,-290.04],[1124.68,-291.44],[1124.14,-291.51],[1116.76,-291.99],[1116.24,-291.99],[1108.86,-291.51],[1108.32,-291.44],[1101.45,-290.04],[1100.84,-289.86],[1094.94,-287.64],[1094.19,-287.27],[1089.66,-284.37],[1088.76,-283.58],[1085.91,-280.2],[1085.11,-278.66]],[[1183.0,-375.0],[1180.17,-373.83],[1179.0,-371.0],[1179.0,-350.0],[1179.53,-348.02],[1183.53,-341.02],[1184.78,-339.67],[1193.78,-333.67],[1194.63,-333.24],[1205.63,-329.24],[1206.78,-329.01],[1224.78,-328.01],[1225.3,-328.01],[1252.3,-330.01],[1253.05,-330.14],[1275.05,-336.14],[1277.18,-337.57],[1278.0,-340.0],[1278.0,-384.0],[1276.83,-386.83],[1274.0,-388.0],[1208.0,-388.0],[1205.17,-386.83],[1204.0,-384.0],[1204.0,-375.0]],[[969.21,-298.26],[966.21,-289.26],[966.0,-288.0],[966.0,-276.0],[966.05,-275.34],[968.05,-263.34],[969.41,-260.95],[972.0,-260.0],[1030.0,-260.0],[1032.83,-261.17],[1034.0,-264.0],[1034.0,-285.0],[1033.85,-286.1],[1031.85,-293.1],[1029.68,-295.63],[1016.68,-301.63],[1015.5,-301.97],[999.5,-303.97],[998.77,-303.99],[981.77,-302.99],[981.13,-302.9],[972.13,-300.9]],[[976.0,-397.18],[974.0,-352.18],[975.44,-348.93],[981.44,-343.93],[984.0,-343.0],[1013.72,-343.0],[1027.43,-341.04],[1027.6,-341.02],[1047.6,-339.02],[1048.17,-339.0],[1072.17,-340.0],[1073.66,-340.36],[1084.66,-345.36],[1086.5,-347.06],[1091.5,-356.06],[1092.0,-358.0],[1092.0,-385.0],[1091.33,-387.22],[1083.33,-399.22],[1080.2,-401.0],[1020.2,-404.0],[1019.7,-403.99],[979.7,-400.99],[977.13,-399.79]]]});
 
 // Original Medical Mile exteriors, fitted to the game's Michigan Street grade.
 window.GRMedicalMile = (() => {
   'use strict';
-  const data={"sites":[{"id":"vai","style":"institute","name":"Van Andel Institute","x":854,"y":21,"z":-256,"height":33,"footprint":[[816,-298],[816,-216],[890,-216],[890,-298]],"roof":[124,162,159],"entry":[873,-302],"boxes":[],"a":0},{"id":"butterworth","style":"hospital","name":"Butterworth Hospital","x":1033,"y":28.9,"z":-245,"height":38,"footprint":[[972,-259],[972,-214],[1013,-214],[1013,-206],[1078,-206],[1084,-215],[1084,-288],[1037,-288],[1037,-259]],"roof":[154,143,134],"entry":[1062,-293],"boxes":[],"a":0},{"id":"meijer-heart","style":"heart","name":"Fred and Lena Meijer Heart Center","x":1116,"y":31.0,"z":-258,"height":41,"footprint":[[1088,-274],[1088,-228],[1126,-228],[1126,-243],[1145,-243],[1145,-274],[1144.03,-277.62],[1141.18,-281.0],[1136.65,-283.9],[1130.75,-286.12],[1123.88,-287.52],[1116.5,-288.0],[1109.12,-287.52],[1102.25,-286.12],[1096.35,-283.9],[1091.82,-281.0],[1088.97,-277.62]],"roof":[171,181,174],"entry":[1120,-291],"boxes":[],"a":0},{"id":"cook-devos","style":"healthSciences","name":"Cook-DeVos Center for Health Sciences","x":1225,"y":33.8,"z":-358,"height":28.6,"footprint":[[1183,-371],[1183,-350],[1187,-343],[1196,-337],[1207,-333],[1225,-332],[1252,-334],[1274,-340],[1274,-384],[1208,-384],[1208,-371]],"roof":[178,184,185],"entry":[1204,-327],"boxes":[],"a":0},{"id":"childrens2009","style":"childrensConstruction","name":"Children\u2019s hospital construction","x":1000,"y":27.3,"z":-280,"height":52,"footprint":[[973,-297],[982,-299],[999,-300],[1015,-298],[1028,-292],[1030,-285],[1030,-264],[972,-264],[970,-276],[970,-288]],"roof":[113,125,128],"entry":[991,-304],"boxes":[],"a":0},{"id":"lemmen","style":"lemmenPavilion","name":"Lemmen-Holton Cancer Pavilion","x":1032,"y":28.6,"z":-372,"height":25.5,"footprint":[[980,-397],[1020,-400],[1080,-397],[1088,-385],[1088,-358],[1083,-349],[1072,-344],[1048,-343],[1028,-345],[1014,-347],[984,-347],[978,-352]],"roof":[135,147,147],"entry":[1050,-338],"boxes":[],"a":0}],"clear":[[[816.0,-302.0],[813.17,-300.83],[812.0,-298.0],[812.0,-216.0],[813.17,-213.17],[816.0,-212.0],[890.0,-212.0],[892.83,-213.17],[894.0,-216.0],[894.0,-298.0],[892.83,-300.83],[890.0,-302.0]],[[972.0,-263.0],[969.17,-261.83],[968.0,-259.0],[968.0,-214.0],[969.17,-211.17],[972.0,-210.0],[1009.0,-210.0],[1009.0,-206.0],[1010.17,-203.17],[1013.0,-202.0],[1078.0,-202.0],[1081.33,-203.78],[1087.33,-212.78],[1088.0,-215.0],[1088.0,-288.0],[1086.83,-290.83],[1084.0,-292.0],[1037.0,-292.0],[1034.17,-290.83],[1033.0,-288.0],[1033.0,-263.0]],[[1084.14,-275.04],[1084.0,-274.0],[1084.0,-228.0],[1085.17,-225.17],[1088.0,-224.0],[1126.0,-224.0],[1128.83,-225.17],[1130.0,-228.0],[1130.0,-239.0],[1145.0,-239.0],[1147.83,-240.17],[1149.0,-243.0],[1149.0,-274.0],[1148.86,-275.04],[1147.89,-278.66],[1147.09,-280.2],[1144.24,-283.58],[1143.34,-284.37],[1138.81,-287.27],[1138.06,-287.64],[1132.16,-289.86],[1131.55,-290.04],[1124.68,-291.44],[1124.14,-291.51],[1116.76,-291.99],[1116.24,-291.99],[1108.86,-291.51],[1108.32,-291.44],[1101.45,-290.04],[1100.84,-289.86],[1094.94,-287.64],[1094.19,-287.27],[1089.66,-284.37],[1088.76,-283.58],[1085.91,-280.2],[1085.11,-278.66]],[[1183.0,-375.0],[1180.17,-373.83],[1179.0,-371.0],[1179.0,-350.0],[1179.53,-348.02],[1183.53,-341.02],[1184.78,-339.67],[1193.78,-333.67],[1194.63,-333.24],[1205.63,-329.24],[1206.78,-329.01],[1224.78,-328.01],[1225.3,-328.01],[1252.3,-330.01],[1253.05,-330.14],[1275.05,-336.14],[1277.18,-337.57],[1278.0,-340.0],[1278.0,-384.0],[1276.83,-386.83],[1274.0,-388.0],[1208.0,-388.0],[1205.17,-386.83],[1204.0,-384.0],[1204.0,-375.0]],[[969.21,-298.26],[966.21,-289.26],[966.0,-288.0],[966.0,-276.0],[966.05,-275.34],[968.05,-263.34],[969.41,-260.95],[972.0,-260.0],[1030.0,-260.0],[1032.83,-261.17],[1034.0,-264.0],[1034.0,-285.0],[1033.85,-286.1],[1031.85,-293.1],[1029.68,-295.63],[1016.68,-301.63],[1015.5,-301.97],[999.5,-303.97],[998.77,-303.99],[981.77,-302.99],[981.13,-302.9],[972.13,-300.9]],[[976.0,-397.18],[974.0,-352.18],[975.44,-348.93],[981.44,-343.93],[984.0,-343.0],[1013.72,-343.0],[1027.43,-341.04],[1027.6,-341.02],[1047.6,-339.02],[1048.17,-339.0],[1072.17,-340.0],[1073.66,-340.36],[1084.66,-345.36],[1086.5,-347.06],[1091.5,-356.06],[1092.0,-358.0],[1092.0,-385.0],[1091.33,-387.22],[1083.33,-399.22],[1080.2,-401.0],[1020.2,-404.0],[1019.7,-403.99],[979.7,-400.99],[977.13,-399.79]]],"bounds":[804,-405,1283,-199]},sites=data.sites;
+  const data={"sites":[{"id":"vai","style":"institute","name":"Van Andel Institute","x":854,"y":21,"z":-256,"height":33,"footprint":[[816,-298],[816,-216],[890,-216],[890,-298]],"roof":[124,162,159],"entry":[873,-302],"boxes":[],"a":0},{"id":"butterworth","style":"hospital","name":"Butterworth Hospital","x":1033,"y":28.9,"z":-245,"height":38,"footprint":[[972,-259],[972,-214],[1013,-214],[1013,-206],[1078,-206],[1084,-215],[1084,-288],[1037,-288],[1037,-259]],"roof":[154,143,134],"entry":[1062,-293],"boxes":[],"a":0},{"id":"meijer-heart","style":"heart","name":"Fred and Lena Meijer Heart Center","x":1116,"y":31.0,"z":-258,"height":41,"footprint":[[1088,-274],[1088,-228],[1126,-228],[1126,-243],[1145,-243],[1145,-274],[1144.03,-277.62],[1141.18,-281.0],[1136.65,-283.9],[1130.75,-286.12],[1123.88,-287.52],[1116.5,-288.0],[1109.12,-287.52],[1102.25,-286.12],[1096.35,-283.9],[1091.82,-281.0],[1088.97,-277.62]],"roof":[171,181,174],"entry":[1120,-291],"boxes":[],"a":0},{"id":"cook-devos","style":"healthSciences","name":"Cook-DeVos Center for Health Sciences","x":1225,"y":33.8,"z":-358,"height":28.6,"footprint":[[1183,-371],[1183,-350],[1187,-343],[1196,-337],[1207,-333],[1225,-332],[1252,-334],[1274,-340],[1274,-384],[1208,-384],[1208,-371]],"roof":[178,184,185],"entry":[1204,-327],"boxes":[],"a":0},{"id":"childrens2009","style":"childrensConstruction","name":"Children\u2019s hospital construction","x":1000,"y":27.3,"z":-280,"height":52,"footprint":[[973,-297],[982,-299],[999,-300],[1015,-298],[1028,-292],[1030,-285],[1030,-264],[972,-264],[970,-276],[970,-288]],"roof":[113,125,128],"entry":[991,-304],"boxes":[],"a":0},{"id":"lemmen","style":"lemmenPavilion","name":"Lemmen-Holton Cancer Pavilion","x":1032,"y":28.6,"z":-372,"height":25.5,"footprint":[[980,-397],[1020,-400],[1080,-397],[1088,-385],[1088,-358],[1083,-349],[1072,-344],[1048,-343],[1028,-345],[1014,-347],[984,-347],[978,-352]],"roof":[135,147,147],"entry":[1050,-338],"boxes":[],"a":0}]},sites=data.sites;
   const palette={
     6:[.72,.69,.60,'concrete'],7:[.45,.46,.435,'concrete'],
     10:[.60,.345,.26,'brick'],11:[.37,.23,.20,'brick'],12:[.80,.76,.65],
@@ -1023,9 +1022,6 @@ window.GRMedicalMile = (() => {
     56:[.405,.505,.545],57:[.72,.65,.51],58:[.455,.53,.545],59:[.63,.66,.65],
     60:[.57,.39,.29],61:[.76,.59,.46],62:[.70,.69,.61],63:[.345,.385,.385]
   };
-  const signed=(p)=>p.reduce((v,a,i)=>{const b=p[(i+1)%p.length];return v+a[0]*b[1]-a[1]*b[0];},0);
-  const clockwise=p=>signed(p)>0?p.slice().reverse():p;
-  const orient=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
   function inPolygon(poly,x,z){
     let hit=false;
     for(let i=0,j=poly.length-1;i<poly.length;j=i++){
@@ -1034,26 +1030,9 @@ window.GRMedicalMile = (() => {
     }
     return hit;
   }
-  const inBounds=(x,z)=>x>=data.bounds[0]&&x<=data.bounds[2]&&z>=data.bounds[1]&&z<=data.bounds[3];
-  const occupied=(x,z)=>inBounds(x,z)&&sites.some(s=>inPolygon(s.footprint,x,z));
-  const replaced=(x,z)=>inBounds(x,z)&&data.clear.some(p=>inPolygon(p,x,z));
   for(const h of sites){
     const xs=h.footprint.map(p=>p[0]),zs=h.footprint.map(p=>p[1]);
     h.bounds=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)];
-  }
-  // v16.42 (improvement list item 24): the tiling materials take metric coordinates, R to the metre: level along a wall
-  // or roof (along the first edge on a flat face) and up or across it, from the face's own lowest corner, so their
-  // pictures repeat at the material's own size whatever the face's size (the game brings R to that size per model).
-  const METRIC=new Set([0,1,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20,34,35]);
-  function metricUV(p,R){
-    const un=x=>{const l=Math.hypot(x[0],x[1],x[2])||1;return [x[0]/l,x[1]/l,x[2]/l];};
-    let n=[0,0,0];
-    for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];n[0]+=(q[1]-r[1])*(q[2]+r[2]);n[1]+=(q[2]-r[2])*(q[0]+r[0]);n[2]+=(q[0]-r[0])*(q[1]+r[1]);}
-    n=un(n);
-    const a=Math.abs(n[1])>.96?un([p[1][0]-p[0][0],0,p[1][2]-p[0][2]]):un([n[2],0,-n[0]]);
-    const b=[n[1]*a[2]-n[2]*a[1],n[2]*a[0]-n[0]*a[2],n[0]*a[1]-n[1]*a[0]];
-    const U=p.map(q=>q[0]*a[0]+q[1]*a[1]+q[2]*a[2]),V=p.map(q=>q[0]*b[0]+q[1]*b[1]+q[2]*b[2]),u0=Math.min(...U),v0=Math.min(...V);
-    return p.map((q,i)=>[Math.min(65535,Math.round((U[i]-u0)*R)),Math.min(65535,Math.round((V[i]-v0)*R))]);
   }
   function registerGrid(grid){
     for(const h of sites){
@@ -1064,48 +1043,17 @@ window.GRMedicalMile = (() => {
       }
     }
   }
-  return {data,sites,palette,inPolygon,replaced,occupied,registerGrid};
+  return {sites,palette,inPolygon,registerGrid};
 })();
 
 // Original public-facing street furniture for the Michigan Street hill. All dimensions are metres.
 window.GRMedicalFrontage = (() => {
   const items = GRData.get('airport-fixtures');
-  const stone = 6, brick = 10, steel = 31, soil = 37, leaves = 54, lightLeaves = 55;
-  const white = 56, teal = 57, wood = 58, navy = 59;
   const palette = {
     6:[.74,.70,.60,'concrete'], 10:[.44,.216,.15,'brick'], 31:[.19,.24,.24],
     37:[.16,.13,.10], 54:[.20,.30,.14], 55:[.31,.40,.20], 56:[.91,.90,.82],
     57:[.13,.39,.40], 58:[.46,.32,.20], 59:[.10,.18,.24], 36:[.80,.10,.08]
   };
-  const text = {
-    butterworth:['BUTTERWORTH','HOSPITAL'], heart:['MEIJER','HEART CENTER'],
-    vai:['VAN ANDEL','INSTITUTE'], cook:['COOK-DEVOS','HEALTH SCIENCES'], lemmen:['LEMMEN-HOLTON','CANCER PAVILION']
-  };
-  // Each glyph is seven 5-bit rows. Continuous pixels in one row share a quad.
-  const glyph = {
-    ' ':[0,0,0,0,0,0,0], '-':[0,0,0,14,0,0,0], A:[14,17,17,31,17,17,17],
-    B:[30,17,17,30,17,17,30], C:[14,17,16,16,16,17,14], D:[30,17,17,17,17,17,30],
-    E:[31,16,16,30,16,16,31], F:[31,16,16,30,16,16,16], G:[14,17,16,23,17,17,14],
-    H:[17,17,17,31,17,17,17], I:[14,4,4,4,4,4,14], J:[7,2,2,2,2,18,12],
-    K:[17,18,20,24,20,18,17], L:[16,16,16,16,16,16,31], M:[17,27,21,21,17,17,17],
-    N:[17,25,25,21,19,19,17], O:[14,17,17,17,17,17,14], P:[30,17,17,30,16,16,16],
-    R:[30,17,17,30,20,18,17], S:[15,16,16,14,1,1,30], T:[31,4,4,4,4,4,4],
-    U:[17,17,17,17,17,17,14], V:[17,17,17,17,17,10,4], W:[17,17,17,21,21,21,10]
-  };
-  // v16.42 (improvement list item 24): the tiling materials take metric coordinates, R to the metre: level along a wall
-  // or roof (along the first edge on a flat face) and up or across it, from the face's own lowest corner, so their
-  // pictures repeat at the material's own size whatever the face's size (the game brings R to that size per model).
-  const METRIC=new Set([0,1,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20,34,35]);
-  function metricUV(p,R){
-    const un=x=>{const l=Math.hypot(x[0],x[1],x[2])||1;return [x[0]/l,x[1]/l,x[2]/l];};
-    let n=[0,0,0];
-    for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];n[0]+=(q[1]-r[1])*(q[2]+r[2]);n[1]+=(q[2]-r[2])*(q[0]+r[0]);n[2]+=(q[0]-r[0])*(q[1]+r[1]);}
-    n=un(n);
-    const a=Math.abs(n[1])>.96?un([p[1][0]-p[0][0],0,p[1][2]-p[0][2]]):un([n[2],0,-n[0]]);
-    const b=[n[1]*a[2]-n[2]*a[1],n[2]*a[0]-n[0]*a[2],n[0]*a[1]-n[1]*a[0]];
-    const U=p.map(q=>q[0]*a[0]+q[1]*a[1]+q[2]*a[2]),V=p.map(q=>q[0]*b[0]+q[1]*b[1]+q[2]*b[2]),u0=Math.min(...U),v0=Math.min(...V);
-    return p.map((q,i)=>[Math.min(65535,Math.round((U[i]-u0)*R)),Math.min(65535,Math.round((V[i]-v0)*R))]);
-  }
   // Night: the red lamps on the roof masts and on the head of the children's hospital tower crane.
   // (Above mesh(): the game's bundle drops everything from mesh() to register().)
   const beacons=items.filter(i=>i.type==='beacon').map(i=>[i.x,i.y+i.height+.3,i.z]).concat([[982,92.2,-272]]);
@@ -1122,52 +1070,15 @@ window.GRMedicalFrontage = (() => {
       hw:i.width/2,hl:i.depth/2,top:i.type==='pylon'?2.7:i.type==='bench'?.9:.8});
     }
   }
-  return {items,palette,register,beacons,glows};
+  return {items,palette,register,glows};
 })();
 
-// Superseded native architecture and scenery in the Michigan Street campus.
-window.GRRooseveltRetirement=(()=>{
-  const data=GRData.get('harbor-clearance');
-  const zones=data.clear.map(points=>{
-    const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
-    return {points,x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)};
-  });
-  const [west,north,east,south]=data.bounds;
-  function replaced(x,z,pad=0){
-    if(x<west-pad||x>east+pad||z<north-pad||z>south+pad)return false;
-    for(const area of zones){
-      if(x<area.x0-pad||x>area.x1+pad||z<area.z0-pad||z>area.z1+pad)continue;
-      let inside=false;
-      const p=area.points;
-      for(let i=0,j=p.length-1;i<p.length;j=i++){
-        const [ax,az]=p[j],[bx,bz]=p[i],dx=bx-ax,dz=bz-az;
-        if((az>z)!==(bz>z) && x<ax+dx*(z-az)/dz)inside=!inside;
-        const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
-        if((x-ax-t*dx)**2+(z-az-t*dz)**2<=pad*pad+1e-8)return true;
-      }
-      if(inside)return true;
-    }
-    return false;
-  }
-  function cutsSegment(ax,az,bx,bz){
-    if(Math.max(ax,bx)<west||Math.min(ax,bx)>east||Math.max(az,bz)<north||Math.min(az,bz)>south)return false;
-    if(replaced(ax,az)||replaced(bx,bz))return true;
-    const x=bx-ax,z=bz-az;
-    for(const {points} of zones)for(let i=0,j=points.length-1;i<points.length;j=i++){
-      const [cx,cz]=points[j],[dx,dz]=points[i],u=dx-cx,v=dz-cz,den=x*v-z*u;
-      if(Math.abs(den)<1e-9)continue;
-      const t=((cx-ax)*v-(cz-az)*u)/den,s=((cx-ax)*z-(cz-az)*x)/den;
-      if(t>=0&&t<=1&&s>=0&&s<=1)return true;
-    }
-    return false;
-  }
-  return {replaced,cutsSegment};
-})();
+window.GRRooseveltRetirement=clearZones(GRData.get('harbor-clearance'));
 
 // Original architecture built on the recorded Roosevelt Park footprint polygons.
 window.GRRooseveltBlocks=(()=>{
   'use strict';
-  const data=raw.roosevelt.layout,sites=data.sites,groupMap=new Map(),cells=new Map(),infill=raw.roosevelt.infill;
+  const data=raw.roosevelt.layout,sites=data.sites,groupMap=new Map(),infill=raw.roosevelt.infill;
   const palette={6:[.66,.65,.61,'concrete'],7:[.47,.47,.43,'concrete'],10:[.51,.29,.22,'brick'],
     11:[.37,.28,.24],12:[.80,.76,.64],13:[.73,.74,.67],14:[.53,.60,.53],
     15:[.53,.59,.635],16:[.705,.595,.48],17:[.65,.655,.64],18:[.37,.345,.32],
@@ -1176,29 +1087,9 @@ window.GRRooseveltBlocks=(()=>{
     31:[.18,.205,.205],32:[.50,.44,.385],33:[.285,.36,.38],34:[.36,.475,.49,null,.25],
     37:[.51,.45,.38],40:[.75,.64,.39],48:[.67,.69,.63],54:[.66,.685,.665],55:[.81,.81,.75],
     56:[.45,.49,.46],57:[.65,.65,.59],58:[.59,.60,.56],59:[.67,.665,.60],62:[.69,.685,.63]};
-  // v16.42 (improvement list item 24): the tiling materials take metric coordinates, R to the metre: level along a wall
-  // or roof (along the first edge on a flat face) and up or across it, from the face's own lowest corner, so their
-  // pictures repeat at the material's own size whatever the face's size (the game brings R to that size per model).
-  const METRIC=new Set([0,1,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20,34,35]);
-  function metricUV(p,R){
-    const un=x=>{const l=Math.hypot(x[0],x[1],x[2])||1;return [x[0]/l,x[1]/l,x[2]/l];};
-    let n=[0,0,0];
-    for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];n[0]+=(q[1]-r[1])*(q[2]+r[2]);n[1]+=(q[2]-r[2])*(q[0]+r[0]);n[2]+=(q[0]-r[0])*(q[1]+r[1]);}
-    n=un(n);
-    const a=Math.abs(n[1])>.96?un([p[1][0]-p[0][0],0,p[1][2]-p[0][2]]):un([n[2],0,-n[0]]);
-    const b=[n[1]*a[2]-n[2]*a[1],n[2]*a[0]-n[0]*a[2],n[0]*a[1]-n[1]*a[0]];
-    const U=p.map(q=>q[0]*a[0]+q[1]*a[1]+q[2]*a[2]),V=p.map(q=>q[0]*b[0]+q[1]*b[1]+q[2]*b[2]),u0=Math.min(...U),v0=Math.min(...V);
-    return p.map((q,i)=>[Math.min(65535,Math.round((U[i]-u0)*R)),Math.min(65535,Math.round((V[i]-v0)*R))]);
-  }
-  const between=(n,lo,hi)=>Math.min(hi,Math.max(n,lo));
-  const key=(x,z)=>Math.floor(x/36)+','+Math.floor(z/36);
-  const signed=p=>p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a[0]*b[1]-a[1]*b[0];},0);
   function grid(poly,h,porch){
     const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]),r={id:h.id,footprint:poly,porch,x:h.x,z:h.z,y:h.y-.4,top:porch?.98:h.height+.4};
     r.bounds=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)];
-    for(let x=Math.floor(r.bounds[0]/36);x<=Math.floor(r.bounds[2]/36);x++)for(let z=Math.floor(r.bounds[1]/36);z<=Math.floor(r.bounds[3]/36);z++){
-      const k=x+','+z;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(r);
-    }
     return r;
   }
   const records=[];
@@ -1217,8 +1108,6 @@ window.GRRooseveltBlocks=(()=>{
       const k=i+','+j;if(!viewCells.has(k))viewCells.set(k,[]);viewCells.get(k).push(b);
     }
   }
-  const pointIn=(p,x,z)=>window.GRMedicalMile.inPolygon(p,x,z);
-  function occupied(x,z){return (cells.get(key(x,z))||[]).some(r=>pointIn(r.footprint,x,z));}
   function registerGrid(g){
     for(const p of records){
       const prop={...p,kind:'roosevelt'};
@@ -1261,48 +1150,10 @@ window.GRRooseveltBlocks=(()=>{
     }
     return list;
   }
-  window.GRDistrictInfill={sites:infill,occupied:(x,z)=>(cells.get(key(x,z))||[]).some(p=>p.id.startsWith('infill-')&&pointIn(p.footprint,x,z))};
-  return {data,sites,records,batches:batches.filter(b=>!b.district),districtBatches:batches.filter(b=>b.district),palette,registerGrid,occupied,stream};
+  return {records,palette,registerGrid,stream};
 })();
 
-// Superseded native architecture and scenery in the Michigan Street campus.
-window.GRPewClear=(()=>{
-  const data={"bounds":[-673,567,-589,820],"clear":[[[-662,573],[-595,573],[-595,704],[-597,748],[-662,751]],[[-660,787],[-596,787],[-596,814],[-660,814]],[[-631.3,756.5],[-621.5,756.5],[-621.5,786.5],[-631.3,786.5]]]};
-  const zones=data.clear.map(points=>{
-    const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
-    return {points,x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)};
-  });
-  const [west,north,east,south]=data.bounds;
-  function replaced(x,z,pad=0){
-    if(x<west-pad||x>east+pad||z<north-pad||z>south+pad)return false;
-    for(const area of zones){
-      if(x<area.x0-pad||x>area.x1+pad||z<area.z0-pad||z>area.z1+pad)continue;
-      let inside=false;
-      const p=area.points;
-      for(let i=0,j=p.length-1;i<p.length;j=i++){
-        const [ax,az]=p[j],[bx,bz]=p[i],dx=bx-ax,dz=bz-az;
-        if((az>z)!==(bz>z) && x<ax+dx*(z-az)/dz)inside=!inside;
-        const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
-        if((x-ax-t*dx)**2+(z-az-t*dz)**2<=pad*pad+1e-8)return true;
-      }
-      if(inside)return true;
-    }
-    return false;
-  }
-  function cutsSegment(ax,az,bx,bz){
-    if(Math.max(ax,bx)<west||Math.min(ax,bx)>east||Math.max(az,bz)<north||Math.min(az,bz)>south)return false;
-    if(replaced(ax,az)||replaced(bx,bz))return true;
-    const x=bx-ax,z=bz-az;
-    for(const {points} of zones)for(let i=0,j=points.length-1;i<points.length;j=i++){
-      const [cx,cz]=points[j],[dx,dz]=points[i],u=dx-cx,v=dz-cz,den=x*v-z*u;
-      if(Math.abs(den)<1e-9)continue;
-      const t=((cx-ax)*v-(cz-az)*u)/den,s=((cx-ax)*z-(cz-az)*x)/den;
-      if(t>=0&&t<=1&&s>=0&&s<=1)return true;
-    }
-    return false;
-  }
-  return {replaced,cutsSegment};
-})();
+window.GRPewClear=clearZones({"bounds":[-673,567,-589,820],"clear":[[[-662,573],[-595,573],[-595,704],[-597,748],[-662,751]],[[-660,787],[-596,787],[-596,814],[-660,814]],[[-631.3,756.5],[-621.5,756.5],[-621.5,786.5],[-631.3,786.5]]]});
 
 (()=>{
   const earlier=window.GRMedicalClear, pew=window.GRPewClear;
@@ -1324,21 +1175,6 @@ window.GRPewCampus=(()=>{
     // banner blue, tyres.
     13:[.66,.43,.34,'brick'],36:[.90,.90,.86],37:[.84,.66,.15],38:[.74,.82,.16],39:[.16,.33,.17],40:[.24,.19,.15],44:[.62,.14,.12],45:[.13,.30,.52],
     46:[.05,.22,.52],49:[.06,.06,.065]};
-  // v16.42 (improvement list item 24): the tiling materials take metric coordinates, R to the metre: level along a wall
-  // or roof (along the first edge on a flat face) and up or across it, from the face's own lowest corner, so their
-  // pictures repeat at the material's own size whatever the face's size (the game brings R to that size per model).
-  const METRIC=new Set([0,1,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20,34,35]);
-  function metricUV(p,R){
-    const un=x=>{const l=Math.hypot(x[0],x[1],x[2])||1;return [x[0]/l,x[1]/l,x[2]/l];};
-    let n=[0,0,0];
-    for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];n[0]+=(q[1]-r[1])*(q[2]+r[2]);n[1]+=(q[2]-r[2])*(q[0]+r[0]);n[2]+=(q[0]-r[0])*(q[1]+r[1]);}
-    n=un(n);
-    const a=Math.abs(n[1])>.96?un([p[1][0]-p[0][0],0,p[1][2]-p[0][2]]):un([n[2],0,-n[0]]);
-    const b=[n[1]*a[2]-n[2]*a[1],n[2]*a[0]-n[0]*a[2],n[0]*a[1]-n[1]*a[0]];
-    const U=p.map(q=>q[0]*a[0]+q[1]*a[1]+q[2]*a[2]),V=p.map(q=>q[0]*b[0]+q[1]*b[1]+q[2]*b[2]),u0=Math.min(...U),v0=Math.min(...V);
-    return p.map((q,i)=>[Math.min(65535,Math.round((U[i]-u0)*R)),Math.min(65535,Math.round((V[i]-v0)*R))]);
-  }
-  const inside=(p,x,z)=>window.GRMedicalMile.inPolygon(p,x,z);
   const areas=sites.map(p=>({id:p.id,x:p.x,z:p.z,y:p.y-2,top:p.height+2,footprint:p.footprint}));
   const ground=(x,z)=>.68-.0022*(x+626)-.0035*(z-695);
   for(const f of data.fixtures){
@@ -1368,9 +1204,6 @@ window.GRPewCampus=(()=>{
   const approach={id:'pew-approach',x:AX,z:762,y:0,boxes:[],drawRange:340,shadowRange:110};
   const GATE={z0:748.2,z1:748.8,top:2.05,walls:[[-638.55,-629.575,['GRAND VALLEY','STATE UNIVERSITY']],[-622.425,-613.45,['PEW CAMPUS','GRAND RAPIDS']]],
     piers:[[-629.1,.95,3.4,1],[-622.9,.95,3.4,1],[-638.95,.8,2.45,0],[-613.05,.8,2.45,0]]};   // x, side, height, lantern
-  const FORE={x0:-640,x1:-612,z0:750.2,band:1.05,walk:[-628.6,-623.4]};   // pavers to `band` short of the curb
-  const LAND={x0:-630,x1:-622,z1:787.4};                                     // the landing on the Secchia side
-  const CROSS={x0:-628.4,x1:-623.6,inset:.45,stops:[[-620.6,-1],[-631.8,1]]};   // bars; stop lines [x, half: -1 north]
   // Crossing posts: [x, z, the side the arm reaches to (+1 south), the way the sign faces (+1 east)].
   const POSTS=[[-622.0,curbN(-622.0)-.75,1,1],[-630.0,curbS(-630.0)+.75,-1,-1]];
   const BANNERS=[-638.2,-631.2,-620.8,-613.8].map(x=>[x,curbN(x)-2.0]);
@@ -1397,10 +1230,6 @@ window.GRPewCampus=(()=>{
       if(pool&&d<160)glow(px,floor+.2,pz,pool,r,g,b,.2*night,3);
     }
   }
-  function occupied(x,z){
-    if(x<data.bounds[0]||x>data.bounds[2]||z<data.bounds[1]||z>data.bounds[3])return false;
-    return areas.some(p=>inside(p.footprint,x,z));
-  }
   function registerGrid(grid){
     for(const area of areas){
       const p={...area,kind:'pewCampus'},xs=p.footprint.map(a=>a[0]),zs=p.footprint.map(a=>a[1]);
@@ -1410,48 +1239,10 @@ window.GRPewCampus=(()=>{
       }
     }
   }
-  return {data,sites,models:[campus,approach],palette,registerGrid,occupied,lamps,glows,
-    approach:{gate:GATE,forecourt:FORE,landing:LAND,crossing:CROSS,posts:POSTS,banners:BANNERS,racks:RACKS,curbN,curbS,ground:gy}};
+  return {models:[campus,approach],palette,registerGrid,glows};
 })();
 
-// Superseded native architecture and scenery in the Michigan Street campus.
-window.GRArenaRetire=(()=>{
-  const data={"bounds":[282,437,455,648],"clear":[[[416.404,490.443],[412.728,510.102],[441.529,515.488],[443.512,514.129],[446.876,496.141]],[[353.7,478.4],[356.8,460.9],[369.0,463.1],[367.3,472.2],[363.2,471.5],[361.4,480.0]]]};
-  const zones=data.clear.map(points=>{
-    const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
-    return {points,x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)};
-  });
-  const [west,north,east,south]=data.bounds;
-  function replaced(x,z,pad=0){
-    if(x<west-pad||x>east+pad||z<north-pad||z>south+pad)return false;
-    for(const area of zones){
-      if(x<area.x0-pad||x>area.x1+pad||z<area.z0-pad||z>area.z1+pad)continue;
-      let inside=false;
-      const p=area.points;
-      for(let i=0,j=p.length-1;i<p.length;j=i++){
-        const [ax,az]=p[j],[bx,bz]=p[i],dx=bx-ax,dz=bz-az;
-        if((az>z)!==(bz>z) && x<ax+dx*(z-az)/dz)inside=!inside;
-        const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
-        if((x-ax-t*dx)**2+(z-az-t*dz)**2<=pad*pad+1e-8)return true;
-      }
-      if(inside)return true;
-    }
-    return false;
-  }
-  function cutsSegment(ax,az,bx,bz){
-    if(Math.max(ax,bx)<west||Math.min(ax,bx)>east||Math.max(az,bz)<north||Math.min(az,bz)>south)return false;
-    if(replaced(ax,az)||replaced(bx,bz))return true;
-    const x=bx-ax,z=bz-az;
-    for(const {points} of zones)for(let i=0,j=points.length-1;i<points.length;j=i++){
-      const [cx,cz]=points[j],[dx,dz]=points[i],u=dx-cx,v=dz-cz,den=x*v-z*u;
-      if(Math.abs(den)<1e-9)continue;
-      const t=((cx-ax)*v-(cz-az)*u)/den,s=((cx-ax)*z-(cz-az)*x)/den;
-      if(t>=0&&t<=1&&s>=0&&s<=1)return true;
-    }
-    return false;
-  }
-  return {replaced,cutsSegment};
-})();
+window.GRArenaRetire=clearZones({"bounds":[282,437,455,648],"clear":[[[416.404,490.443],[412.728,510.102],[441.529,515.488],[443.512,514.129],[446.876,496.141]],[[353.7,478.4],[356.8,460.9],[369.0,463.1],[367.3,472.2],[363.2,471.5],[361.4,480.0]]]});
 
 // Exterior additions are baked once at startup. Coordinates are local to the original street façades.
 window.GRArenaDistrict = (() => {
@@ -1474,7 +1265,6 @@ window.GRArenaDistrict = (() => {
   const northGrade=(u,v)=>2.515+.0287*u+.00214*v,northFront=u=>-2.22+.0014*u*u;
   const eastGrade=(u,v)=>4.881-.0028*u+.0445*v;
   const QUEUE=[-8.6,-6.4,-4.2,4.2,6.4,8.6],POSTERS=[[-14.2,0],[-11.2,1],[11.2,2],[14.2,3]];
-  const frameOf=style=>style==='arena'||style==='public'?data.arenaFrame:style==='service'?SERVICE:data.hopFrame;
   const world=(frame,u,v)=>[frame[0]+u*Math.cos(frame[2])-v*Math.sin(frame[2]),frame[1]+u*Math.sin(frame[2])+v*Math.cos(frame[2])];
   const palette={
     6:[.68,.58,.47,'concrete'],7:[.51,.46,.42,'concrete'],
@@ -1487,8 +1277,6 @@ window.GRArenaDistrict = (() => {
     // posters, paint and lamp lenses (48 lights at night)
     35:[.08,.14,.30],36:[.72,.12,.10],37:[.30,.14,.40],44:[.95,.80,.20],45:[.70,.52,.30],46:[.10,.45,.50],48:[.98,.93,.76],56:[.93,.93,.90]
   };
-  const nearPub=(x,z)=>Math.abs(x-pub.x)<24&&Math.abs(z-pub.z)<23;
-  function occupied(x,z){return nearPub(x,z)&&window.GRMedicalMile.inPolygon(pub.footprint,x,z);}
   function register(grid,addProp){
     const prop={kind:'medical',id:pub.id,x:pub.x,z:pub.z,y:pub.y-3,top:pub.height+3,footprint:pub.footprint};
     const xs=pub.footprint.map(p=>p[0]),zs=pub.footprint.map(p=>p[1]);
@@ -1519,9 +1307,8 @@ window.GRArenaDistrict = (() => {
   // v16.48 (improvement list item 40): the pub's street floor at night. Its shop bays are 3.66 m wide: eight on Weston
   // (south, s = u from -31 to -1.7) and five on Ionia (east, s = -v from 1.7 to 20). One bay on each street is a
   // recessed door, 0.95 m back; the others are lit windows onto the room. s is a wall's own horizontal coordinate.
-  const HOP={depth:.95,bays:{south:[-31,-1.7,8],east:[1.7,20,5]},doorBay:{south:6,east:2},doors:{}};
+  const HOP={bays:{south:[-31,-1.7,8],east:[1.7,20,5]},doorBay:{south:6,east:2},doors:{}};
   for(const side of ['south','east']){const [lo,hi,n]=HOP.bays[side],step=(hi-lo)/n,b=HOP.doorBay[side];HOP.doors[side]=[lo+b*step+.45,lo+(b+1)*step-.45];}
-  HOP.strings={posts:[-24.9,-19.6,-14.3,-9.1],v:3.58,top:3.15,wall:3.45};       // patio string lights: post u, rail v, heights over the pub's base
   HOP.blade={s:2.35,out:[.12,1.02],y:[5.15,7.75],word:'ALES'};                 // the blade sign on Ionia, by the corner
   // Night: the lights over the doors on both sides, and the pools they throw.
   const lamps=[];
@@ -1546,7 +1333,7 @@ window.GRArenaDistrict = (() => {
     }
   }
   // Frame u runs along the street façade; v points across it. Visibility and materials are per mesh.
-  return {data,sites:data.sites,models,palette,occupied,register,lamps,glows,service:{frame:SERVICE,bays:BAYS,grade:eastGrade},entrance:{queue:QUEUE,posters:POSTERS,grade:northGrade,front:northFront},world,hop:HOP};
+  return {models,palette,register,glows};
 })();
 
 // The source coordinates and elevations come from the final in-game pavement,
@@ -1559,34 +1346,13 @@ globalThis.GRCoreEdges=(()=>{
     30:[.25,.27,.25],31:[.42,.44,.42],36:[.16,.23,.18],37:[.25,.285,.22],
     40:[.91,.84,.67],41:[.81,.24,.075],54:[.37,.36,.30],55:[.55,.49,.40]
   };
-  const groups=new Map(), nearby=new Map(), panels=[], signs=[];
-  // v16.42 (improvement list item 24): the tiling materials take metric coordinates, R to the metre: level along a wall
-  // or roof (along the first edge on a flat face) and up or across it, from the face's own lowest corner, so their
-  // pictures repeat at the material's own size whatever the face's size (the game brings R to that size per model).
-  const METRIC=new Set([0,1,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20,34,35]);
-  function metricUV(p,R){
-    const un=x=>{const l=Math.hypot(x[0],x[1],x[2])||1;return [x[0]/l,x[1]/l,x[2]/l];};
-    let n=[0,0,0];
-    for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];n[0]+=(q[1]-r[1])*(q[2]+r[2]);n[1]+=(q[2]-r[2])*(q[0]+r[0]);n[2]+=(q[0]-r[0])*(q[1]+r[1]);}
-    n=un(n);
-    const a=Math.abs(n[1])>.96?un([p[1][0]-p[0][0],0,p[1][2]-p[0][2]]):un([n[2],0,-n[0]]);
-    const b=[n[1]*a[2]-n[2]*a[1],n[2]*a[0]-n[0]*a[2],n[0]*a[1]-n[1]*a[0]];
-    const U=p.map(q=>q[0]*a[0]+q[1]*a[1]+q[2]*a[2]),V=p.map(q=>q[0]*b[0]+q[1]*b[1]+q[2]*b[2]),u0=Math.min(...U),v0=Math.min(...V);
-    return p.map((q,i)=>[Math.min(65535,Math.round((U[i]-u0)*R)),Math.min(65535,Math.round((V[i]-v0)*R))]);
-  }
+  const groups=new Map(), panels=[], signs=[];
   const byCell=(x,z,size)=>Math.floor(x/size)+','+Math.floor(z/size);
   function group(x,z){
     const span=220,k=byCell(x,z,span);
     let g=groups.get(k);
     if(!g){g={id:'core-edge-'+k,x:(Math.floor(x/span)+.5)*span,z:(Math.floor(z/span)+.5)*span,y:0,a:0,boxes:[],sections:[],signs:[],horizon:[],drawRange:725,shadowRange:75};groups.set(k,g);}
     return g;
-  }
-  function insertIndex(p) {
-    const left=Math.floor((Math.min(p.ax,p.bx)-1.1)/20),right=Math.floor((Math.max(p.ax,p.bx)+1.1)/20);
-    const top=Math.floor((Math.min(p.az,p.bz)-1.1)/20),bottom=Math.floor((Math.max(p.az,p.bz)+1.1)/20);
-    for(let x=left;x<=right;x++)for(let z=top;z<=bottom;z++){
-      const k=x+','+z;if(!nearby.has(k))nearby.set(k,[]);nearby.get(k).push(p);
-    }
   }
   for(const [ax,ay,az,bx,by,bz,style,edge] of data.segments){
     if((edge===6&&Math.abs((az+bz)/2-155)<7.7)||(edge===28&&Math.abs((az+bz)/2-6044.4)<11.6)||(edge===25&&Math.abs((ax+bx)/2-1601)<8.3))continue;
@@ -1596,7 +1362,7 @@ globalThis.GRCoreEdges=(()=>{
     const top=style==='fence'?2.38:style==='water'||style==='shore'?1.05:style==='path'?1.4:1.22;
     const p={kind:'coreEdge',style,edge,ax,ay,az,bx,by,bz,x,z,y:Math.min(ay,by)-.13,h:Math.atan2(bx-ax,az-bz),
       hw:style==='water'?.55:style==='shore'?.45:style==='fence'?.23:style==='path'?.27:.57,hl:length/2+.08,top:Math.abs(by-ay)+top+.16,length};
-    panels.push(p);insertIndex(p);group(x,z).sections.push(p);
+    panels.push(p);group(x,z).sections.push(p);
   }
   for(const mark of data.crossings){
     if(mark.id==='6-3-598'||mark.id==='25-3-393'||mark.id==='28-3-710')continue;
@@ -1651,38 +1417,8 @@ globalThis.GRCoreEdges=(()=>{
     return l>=-.08&&l<=p.length+.08&&Math.abs(dx*uz-dz*ux)<p.hw;
   }
   function hit(p,x,z,altitude){return altitude>=p.y-.18&&altitude<=p.y+p.top+.06&&inPanel(p,x,z);}
-  function blocked(x,z){return nearby.get(byCell(x,z,20))?.some(p=>inPanel(p,x,z))||false;}
   function register(add){for(const p of panels)add(p);}
-  const colors={water:'#e5a275',shore:'#8fa7b8',fence:'#656b59',path:'#585a4b',street:'#dfccad',freeway:'#f1d8a2'};
-  function draw(ctx,x,z,rx,rz){
-    ctx.save();ctx.lineCap='butt';
-    for(let ix=Math.floor((x-rx-100)/220);ix<=Math.floor((x+rx+100)/220);ix++)
-      for(let iz=Math.floor((z-rz-100)/220);iz<=Math.floor((z+rz+100)/220);iz++){
-        const g=groups.get(ix+','+iz);if(!g)continue;
-        for(const p of g.horizon){
-          const [nx,nz]=data.normals[p.edge],seed=Math.abs(Math.sin(p.x*.188+p.z*.422)),d=34+seed*32;
-          ctx.save();ctx.translate(p.x-nx*d,p.z-nz*d);ctx.rotate(Math.atan2(-nx,nz));
-          ctx.fillStyle=p.kind==='industrial'?'#65665a':'#536346';
-          if(p.kind==='industrial')ctx.fillRect(-18,-6,36,12);else{
-            for(let j=-1;j<=1;j++){
-              ctx.beginPath();ctx.fillStyle=j===0?'#53694d':'#596e50';
-              ctx.ellipse(j*8.6,j===0?1.6:-.8,4.6+seed*1.6,3.9+j*.22,j*.4,0,Math.PI*2);ctx.fill();
-            }
-          }
-          ctx.restore();
-        }
-        for(const p of g.sections){
-          ctx.strokeStyle=colors[p.style];ctx.lineWidth=p.style==='water'?.27:p.style==='fence'?.75:1.06;
-          ctx.beginPath();ctx.moveTo(p.ax,p.az);ctx.lineTo(p.bx,p.bz);ctx.stroke();
-          if(p.style==='water'||p.style==='street'||p.style==='freeway'){
-            ctx.fillStyle=p.style==='water'?'#ed9864':'#b96537';ctx.fillRect(p.x-.33,p.z-.33,.66,.66);
-          }
-        }
-        ctx.fillStyle='#e7c491';for(const s of g.signs){ctx.fillRect(s.x-.72,s.z-.37,1.44,.74);}
-      }
-    ctx.restore();
-  }
-  return {crossings:data.crossings,sites:[...groups.values()],palette,stream,register,hit,blocked,draw};
+  return {palette,stream,register,hit};
 })();
 
 // Hall Street SW by Sheridan Ave SW (Roosevelt Park): original low-poly storefronts, two houses, a party store,
@@ -1788,7 +1524,7 @@ window.GRHallStreet=(()=>{
     }
     for(const [x,y,z,size,r,g,b,k] of halos)if(Math.hypot(x-eye[0],z-eye[2])<220)glow(x,y,z,size,r,g,b,k*night);
   }
-  return {items,parked,palette,xz,lamps,glows};
+  return {items,parked,palette,xz,glows};
 })();
 
 // US-131 corridor scenery (v16.55): what a driver sees beside the freeway from the south edge of the map to the
@@ -1798,8 +1534,7 @@ window.GRHallStreet=(()=>{
 // sizes and where the tracks, yards and homes sit. Business names, advertisers and phone numbers are invented.
 window.GRCorridor131=(()=>{
   'use strict';
-  const data=GRData.get('river-stretches');
-  const items=data.items;
+  const items=GRData.get('river-stretches').items;
   const palette={
     2:[.30,.30,.31,'asphalt'],6:[.70,.69,.64,'concrete'],7:[.47,.46,.43,'concrete'],9:[.84,.80,.68,'stucco'],
     10:[.58,.30,.21,'brick'],11:[.43,.25,.18,'brick'],12:[.72,.62,.44,'stucco'],13:[.86,.85,.78,'clapboard'],
@@ -1812,15 +1547,9 @@ window.GRCorridor131=(()=>{
     21:[.05,.36,.20,null,16],22:[.93,.93,.89,null,16],23:[.95,.92,.80,null,16],24:[.99,.72,.18,null,16],25:[.96,.80,.14,null,16],26:[.48,.70,.86,null,16],
     60:[.42,.10,.14],61:[.06,.08,.22],62:[.42,.40,.38,'concrete'],63:[.46,.24,.13]
   };
-  const ASPH=2,CONC=6,FOUND=7,BLOCK=9,BRICK=10,BROWN=11,TAN=12,SIDEA=13,SIDEB=14,WHITEW=15,SHG=18,SHB=19,ROOF=20,
-    UPPER=27,DARK=28,TRIM=29,GALV=30,STEEL=31,GREEN=33,GLASS=34,YEL=35,BLUE=36,ORANGE=37,POLE=38,INK=39,WHITE=40,
-    BOXCAR=41,TEAL=43,PURPLE=44,LEAF=45,WOOD=46,CREAM=47,LENS=48,SKY=49,SUN=50,PINK=51,LEAF2=52,SIDEC=53,
-    METAL=54,METALB=55,RIB=58,MAROON=60,NAVY=61,BALLAST=62,RUST=63;
   const xz=(p,x,z)=>[p.x+x*Math.cos(p.a)+z*Math.sin(p.a),p.z-x*Math.sin(p.a)+z*Math.cos(p.a)];
-  const rnd=s=>{let v=(s*2654435761)>>>0;return()=>(v=(v*1664525+1013904223)>>>0)/4294967296;};
   // Night: lamps on docks, yards, lit billboards and tall structures, and the pole line's cobra heads.
-  const lights=[];
-  for(const it of items)for(const l of it.lights)lights.push(l);
+  const lights=items.flatMap(it=>it.lights);
   function glows(eye,night,glow){
     if(night<.3)return;
     for(const [x,y,z,size,r,g,b,k,ground] of lights){
@@ -1829,7 +1558,7 @@ window.GRCorridor131=(()=>{
       if(ground!==undefined&&d<150)glow(x,ground+.2,z,8.5,1,.66,.32,.2*night,3);
     }
   }
-  return {data,items,palette,xz,lights,glows};
+  return {items,palette,xz,glows};
 })();
 
 // Gerald R. Ford International Airport (GRR), late 2009 (v16.56). The ground, pavement, markings and the parking
@@ -2197,8 +1926,7 @@ window.GRZoo=(()=>{
     if(night<.3||Math.hypot(eye[0]+2860,eye[2]-940)>1400)return;
     for(const [x,y,z,size,r,g,b,k] of lights){if(Math.hypot(x-eye[0],z-eye[2])>500)continue;glow(x,y,z,size,r,g,b,k*night);}
   }
-  const exhibits=data.exhibits,anchors=data.anchors,paths=data.paths,habitats=data.habitats;
-  return {data,items,palette,xz,lights,glows,exhibits,anchors,paths,habitats,boundary:data.boundary};
+  return {items,palette,xz,glows,exhibits:data.exhibits,habitats:data.habitats,boundary:data.boundary};
 })();
 
 // River Mouth Terminal and the lake (v16.61): the first stretch of the fictional Great Lakes shore from Ariel's island
@@ -2210,8 +1938,7 @@ window.GRZoo=(()=>{
 // shore style (scripts/core_edges_page.js).
 window.GRHarbor=(()=>{
   'use strict';
-  const data=GRData.get('harbor-shore');
-  const items=data.items,lights=items.flatMap(it=>it.lights);
+  const items=GRData.get('harbor-shore').items,lights=items.flatMap(it=>it.lights);
   // ---- palette: [r,g,b,texture,lit]; textured slots take the city material's surface class at that number ----
   const palette={
     7:[.70,.69,.65,'concrete'],34:[.30,.40,.46,'street_glass'],38:[.15,.29,.36],39:[.12,.24,.30],21:[.62,.36,.26,'warehouse_bays'],
@@ -2229,8 +1956,7 @@ window.GRHarbor=(()=>{
     for(const [x,y,z,size,r,g,b,k] of lights){const d=Math.hypot(x-eye[0],z-eye[2]);if(d>(size>=6?2600:900))continue;
       const red=r>.9&&g<.3,blink=red&&size>=6?((t%4)<1.2?1:.15):1;glow(x,y,z,size,r,g,b,k*night*blink);}
   }
-  const water=data.water,shore=data.shore,roads=data.roads;
-  return {data,items,palette,xz,lights,glows,water,shore,roads};
+  return {items,palette,xz,glows};
 })();
 
 // South Division Ave (v16.62): the commercial strip from Burton St to 28th St, Wyoming part 1 of Ariel's list.
@@ -2241,8 +1967,7 @@ window.GRHarbor=(()=>{
 // scripts/division/bake.py.
 window.GRDivision=(()=>{
   'use strict';
-  const data=GRData.get('places-division');
-  const items=data.items,lights=items.flatMap(it=>it.lights),retire=data.retire||[];
+  const items=GRData.get('places-division').items,lights=items.flatMap(it=>it.lights);
   // ---- palette: [r,g,b,texture,lit]; textured slots take the city material's surface class at that number ----
   const palette={
     10:[.78,.46,.34,'brick'],11:[.60,.40,.32,'brick'],9:[.88,.84,.74,'stucco'],12:[.84,.70,.48,'stucco'],7:[.72,.71,.67,'concrete'],
@@ -2260,7 +1985,7 @@ window.GRDivision=(()=>{
     if(night<.3||Math.abs(eye[0]-720)>1400||eye[2]<3900||eye[2]>6700)return;
     for(const [x,y,z,size,r,g,b,k] of lights){if(Math.hypot(x-eye[0],z-eye[2])>700)continue;glow(x,y,z,size,r,g,b,k*night);}
   }
-  return {data,items,palette,xz,lights,glows,retire};
+  return {items,palette,xz,glows};
 })();
 
 // West Wyoming (v16.63), Wyoming part 2 of Ariel's list. Baked with the district exteriors as pack Wyoming: Lee High
@@ -2270,8 +1995,7 @@ window.GRDivision=(()=>{
 // ground and houses: scripts/wyoming/plan.py and scripts/wyoming/bake.py.
 window.GRWyoming=(()=>{
   'use strict';
-  const data=GRData.get('places-wyoming');
-  const items=data.items,lights=items.flatMap(it=>it.lights),retire=data.retire||[];
+  const items=GRData.get('places-wyoming').items,lights=items.flatMap(it=>it.lights);
   // ---- palette: [r,g,b,texture,lit]; textured slots take the city material's surface class at that number ----
   const palette={
     10:[.78,.46,.34,'brick'],11:[.60,.40,.32,'brick'],9:[.88,.84,.74,'stucco'],12:[.86,.76,.56,'stucco'],7:[.72,.71,.67,'concrete'],
@@ -2290,7 +2014,7 @@ window.GRWyoming=(()=>{
     if(night<.3)return;
     for(const [x,y,z,size,r,g,b,k] of lights){if(Math.hypot(x-eye[0],z-eye[2])>(size>=4?1800:700))continue;glow(x,y,z,size,r,g,b,k*night);}
   }
-  return {data,items,palette,xz,lights,glows,retire};
+  return {items,palette,xz,glows};
 })();
 
 // 28th Street corridor (v16.70): 28th St from Burlingame Ave to Kalamazoo Ave as it stood in 2009, baked with the
@@ -2300,10 +2024,10 @@ window.GRWyoming=(()=>{
 // whole street the sidewalks, cobra-head lights, utility poles and bus stops. Every business name is invented.
 // The city's own boxes and trees inside the new lots are folded away by scripts/corridor28/bake.py; the neighbourhood
 // instances there are retired at the world bake (retire). Layout: scripts/corridor28/plan.py.
-window.GRCorridor28=(()=>{
+// GRStreetPack makes the module of a street built by these tools: 28th St, Chicago Dr, Burlingame Ave and the city's own streets.
+const GRStreetPack=items=>{
   'use strict';
-  const data=GRData.get('places-28th-street');
-  const items=data.items,lights=items.flatMap(it=>it.lights),retire=data.retire||[];
+  const lights=items.flatMap(it=>it.lights);
   // v16.73: the street's own lamps decide where its glows are drawn (Chicago Dr's copy of the 28th St box drew none)
   const bounds=lights.reduce((b,[x,,z])=>[Math.min(b[0],x-700),Math.min(b[1],z-700),Math.max(b[2],x+700),Math.max(b[3],z+700)],[Infinity,Infinity,-Infinity,-Infinity]);
   // ---- palette: [r,g,b,texture,lit]; textured slots take the city material's surface class at that number ----
@@ -2327,8 +2051,9 @@ window.GRCorridor28=(()=>{
     if(night<.3||eye[0]<bounds[0]||eye[0]>bounds[2]||eye[2]<bounds[1]||eye[2]>bounds[3])return;
     for(const [x,y,z,size,r,g,b,k] of lights){if(Math.abs(x-eye[0])>650||Math.abs(z-eye[2])>650)continue;glow(x,y,z,size,r,g,b,k*night);}
   }
-  return {data,items,palette,xz,lights,glows,retire};
-})();
+  return {items,palette,xz,glows};
+};
+window.GRCorridor28=GRStreetPack(GRData.get('places-28th-street').items);
 
 // Chicago Drive SW (v16.72): the old M-21 / Business I-196 through Wyoming's Godfrey-Lee side, from the west edge of the
 // map to the city line, as it stood in 2009, baked with the district exteriors as pack ChicagoDr. Brick and block works
@@ -2337,105 +2062,21 @@ window.GRCorridor28=(()=>{
 // Every business name is invented. Built by the same tools as 28th St (scripts/corridor28/plan.py chicago), so the
 // palette and the mesh code are the same as 28th St's module. The OSM buildings in the frontage are left out by the Wyoming
 // plan (content/chicago/zones.json); the neighbourhood instances there are retired at the world bake (retire).
-window.GRChicagoDr=(()=>{
-  'use strict';
-  const data=GRData.get('places-cedar-works');
-  const items=data.items,lights=items.flatMap(it=>it.lights),retire=data.retire||[];
-  // v16.73: the street's own lamps decide where its glows are drawn (Chicago Dr's copy of the 28th St box drew none)
-  const bounds=lights.reduce((b,[x,,z])=>[Math.min(b[0],x-700),Math.min(b[1],z-700),Math.max(b[2],x+700),Math.max(b[3],z+700)],[Infinity,Infinity,-Infinity,-Infinity]);
-  // ---- palette: [r,g,b,texture,lit]; textured slots take the city material's surface class at that number ----
-  const palette={
-    10:[.78,.46,.34,'brick'],11:[.58,.38,.30,'brick'],9:[.88,.84,.74,'stucco'],12:[.84,.70,.48,'stucco'],7:[.72,.71,.67,'concrete'],
-    13:[.86,.84,.78,'clapboard'],20:[.46,.46,.46,'membrane'],34:[.30,.38,.44,'street_glass'],25:[1,1,1,'shopfront'],
-    28:[.20,.20,.21],29:[.62,.62,.60],31:[.12,.13,.13],30:[.66,.68,.68,'concrete'],2:[.92,.92,.90,'asphalt'],3:[1,1,1,'walk'],
-    40:[.92,.92,.88],41:[.95,.78,.12],14:[.06,.06,.07],15:[1,.93,.74,null,16],16:[.78,.12,.10],17:[.10,.42,.22],18:[.12,.24,.56],
-    19:[.92,.48,.10],21:[.94,.90,.78],22:[.44,.16,.50],23:[.80,.14,.12],24:[.97,.96,.92],26:[.16,.16,.17],27:[.09,.09,.09],
-    32:[.70,.14,.12],33:[.12,.40,.20],35:[.14,.28,.56],36:[.90,.70,.14],37:[.84,.84,.80],42:[.54,.55,.55],43:[.26,.20,.16],
-    44:[.08,.48,.50],45:[.88,.42,.60],46:[.95,.30,.55,null,16],
-    47:[.46,.32,.24,'shingles'],49:[.86,.80,.68,'stucco'],50:[.52,.62,.68,'curtainwall'],
-    51:[1,.97,.90,null,16],52:[1,.20,.16,null,16],53:[.30,.56,1,null,16],54:[.30,.95,.45,null,16],55:[1,.86,.25,null,16],
-    56:[.36,.27,.19],57:[.10,.14,.34],58:[.80,.70,.54,'stucco'],60:[.10,.30,.20],61:[.80,.79,.75,'concrete'],62:[.46,.12,.14],
-    63:[.72,.74,.75],6:[.50,.52,.53]
-  };
-  const xz=(h,x,z)=>[h.x+x,h.z+z];
-  // ======== meshes (the bake builds these; the shipped bundle leaves them out) ========
-  // Night: street lights, the sign-band and channel-letter lamps, pole signs, pylons, lot lights and canopies.
-  function glows(eye,night,glow){
-    if(night<.3||eye[0]<bounds[0]||eye[0]>bounds[2]||eye[2]<bounds[1]||eye[2]>bounds[3])return;
-    for(const [x,y,z,size,r,g,b,k] of lights){if(Math.abs(x-eye[0])>650||Math.abs(z-eye[2])>650)continue;glow(x,y,z,size,r,g,b,k*night);}
-  }
-  return {data,items,palette,xz,lights,glows,retire};
-})();
+window.GRChicagoDr=GRStreetPack(GRData.get('places-cedar-works').items);
 
 // Burlingame Avenue SW (v16.74): Wyoming's west edge street from south of Chicago Dr to the south edge, as it stood in
 // 2009, baked with the district exteriors as pack Burlingame. The axle plant's fenced front with its gates, guard houses,
 // monument sign and flagpoles; shops, lots and a gas station by 28th St; sidewalks, cobra-head lights, poles and bus stops
 // the whole length. Every business name is invented. Built by the 28th St tools turned a quarter
 // (scripts/corridor28/plan.py burlingame), so the palette and the mesh code are the same as 28th St's module.
-window.GRBurlingame=(()=>{
-  'use strict';
-  const data=GRData.get('places-burlingame');
-  const items=data.items,lights=items.flatMap(it=>it.lights),retire=data.retire||[];
-  // v16.73: the street's own lamps decide where its glows are drawn (Chicago Dr's copy of the 28th St box drew none)
-  const bounds=lights.reduce((b,[x,,z])=>[Math.min(b[0],x-700),Math.min(b[1],z-700),Math.max(b[2],x+700),Math.max(b[3],z+700)],[Infinity,Infinity,-Infinity,-Infinity]);
-  // ---- palette: [r,g,b,texture,lit]; textured slots take the city material's surface class at that number ----
-  const palette={
-    10:[.78,.46,.34,'brick'],11:[.58,.38,.30,'brick'],9:[.88,.84,.74,'stucco'],12:[.84,.70,.48,'stucco'],7:[.72,.71,.67,'concrete'],
-    13:[.86,.84,.78,'clapboard'],20:[.46,.46,.46,'membrane'],34:[.30,.38,.44,'street_glass'],25:[1,1,1,'shopfront'],
-    28:[.20,.20,.21],29:[.62,.62,.60],31:[.12,.13,.13],30:[.66,.68,.68,'concrete'],2:[.92,.92,.90,'asphalt'],3:[1,1,1,'walk'],
-    40:[.92,.92,.88],41:[.95,.78,.12],14:[.06,.06,.07],15:[1,.93,.74,null,16],16:[.78,.12,.10],17:[.10,.42,.22],18:[.12,.24,.56],
-    19:[.92,.48,.10],21:[.94,.90,.78],22:[.44,.16,.50],23:[.80,.14,.12],24:[.97,.96,.92],26:[.16,.16,.17],27:[.09,.09,.09],
-    32:[.70,.14,.12],33:[.12,.40,.20],35:[.14,.28,.56],36:[.90,.70,.14],37:[.84,.84,.80],42:[.54,.55,.55],43:[.26,.20,.16],
-    44:[.08,.48,.50],45:[.88,.42,.60],46:[.95,.30,.55,null,16],
-    47:[.46,.32,.24,'shingles'],49:[.86,.80,.68,'stucco'],50:[.52,.62,.68,'curtainwall'],
-    51:[1,.97,.90,null,16],52:[1,.20,.16,null,16],53:[.30,.56,1,null,16],54:[.30,.95,.45,null,16],55:[1,.86,.25,null,16],
-    56:[.36,.27,.19],57:[.10,.14,.34],58:[.80,.70,.54,'stucco'],60:[.10,.30,.20],61:[.80,.79,.75,'concrete'],62:[.46,.12,.14],
-    63:[.72,.74,.75],6:[.50,.52,.53]
-  };
-  const xz=(h,x,z)=>[h.x+x,h.z+z];
-  // ======== meshes (the bake builds these; the shipped bundle leaves them out) ========
-  // Night: street lights, the sign-band and channel-letter lamps, pole signs, pylons, lot lights and canopies.
-  function glows(eye,night,glow){
-    if(night<.3||eye[0]<bounds[0]||eye[0]>bounds[2]||eye[2]<bounds[1]||eye[2]>bounds[3])return;
-    for(const [x,y,z,size,r,g,b,k] of lights){if(Math.abs(x-eye[0])>650||Math.abs(z-eye[2])>650)continue;glow(x,y,z,size,r,g,b,k*night);}
-  }
-  return {data,items,palette,xz,lights,glows,retire};
-})();
+window.GRBurlingame=GRStreetPack(GRData.get('places-burlingame').items);
 
 // The city's own streets from the owner's list (v16.75), baked as one pack (Streets): Clyde Park Ave SW from Burton St
 // to the 28th St lots, Burton St SW from the seam with Wyoming east to Godfrey Ave, and Kalamazoo Ave SE by 28th St.
 // Small plazas, pads, shop rows, brick blocks, banks, a gas station or two and the odd bar, with sidewalks, cobra-head
 // lights, poles and bus stops. Every business name is invented. Built by the 28th St tools (scripts/corridor28/plan.py
 // clyde | burton | kalamazoo); the city's own boxes in the new lots are folded by scripts/corridor28/bake.py.
-window.GRStreets=(()=>{
-  'use strict';
-  const data=GRData.get('places-clyde-park');
-  const items=data.items,lights=items.flatMap(it=>it.lights),retire=data.retire||[];
-  // v16.73: the street's own lamps decide where its glows are drawn (Chicago Dr's copy of the 28th St box drew none)
-  const bounds=lights.reduce((b,[x,,z])=>[Math.min(b[0],x-700),Math.min(b[1],z-700),Math.max(b[2],x+700),Math.max(b[3],z+700)],[Infinity,Infinity,-Infinity,-Infinity]);
-  // ---- palette: [r,g,b,texture,lit]; textured slots take the city material's surface class at that number ----
-  const palette={
-    10:[.78,.46,.34,'brick'],11:[.58,.38,.30,'brick'],9:[.88,.84,.74,'stucco'],12:[.84,.70,.48,'stucco'],7:[.72,.71,.67,'concrete'],
-    13:[.86,.84,.78,'clapboard'],20:[.46,.46,.46,'membrane'],34:[.30,.38,.44,'street_glass'],25:[1,1,1,'shopfront'],
-    28:[.20,.20,.21],29:[.62,.62,.60],31:[.12,.13,.13],30:[.66,.68,.68,'concrete'],2:[.92,.92,.90,'asphalt'],3:[1,1,1,'walk'],
-    40:[.92,.92,.88],41:[.95,.78,.12],14:[.06,.06,.07],15:[1,.93,.74,null,16],16:[.78,.12,.10],17:[.10,.42,.22],18:[.12,.24,.56],
-    19:[.92,.48,.10],21:[.94,.90,.78],22:[.44,.16,.50],23:[.80,.14,.12],24:[.97,.96,.92],26:[.16,.16,.17],27:[.09,.09,.09],
-    32:[.70,.14,.12],33:[.12,.40,.20],35:[.14,.28,.56],36:[.90,.70,.14],37:[.84,.84,.80],42:[.54,.55,.55],43:[.26,.20,.16],
-    44:[.08,.48,.50],45:[.88,.42,.60],46:[.95,.30,.55,null,16],
-    47:[.46,.32,.24,'shingles'],49:[.86,.80,.68,'stucco'],50:[.52,.62,.68,'curtainwall'],
-    51:[1,.97,.90,null,16],52:[1,.20,.16,null,16],53:[.30,.56,1,null,16],54:[.30,.95,.45,null,16],55:[1,.86,.25,null,16],
-    56:[.36,.27,.19],57:[.10,.14,.34],58:[.80,.70,.54,'stucco'],60:[.10,.30,.20],61:[.80,.79,.75,'concrete'],62:[.46,.12,.14],
-    63:[.72,.74,.75],6:[.50,.52,.53]
-  };
-  const xz=(h,x,z)=>[h.x+x,h.z+z];
-  // ======== meshes (the bake builds these; the shipped bundle leaves them out) ========
-  // Night: street lights, the sign-band and channel-letter lamps, pole signs, pylons, lot lights and canopies.
-  function glows(eye,night,glow){
-    if(night<.3||eye[0]<bounds[0]||eye[0]>bounds[2]||eye[2]<bounds[1]||eye[2]>bounds[3])return;
-    for(const [x,y,z,size,r,g,b,k] of lights){if(Math.abs(x-eye[0])>650||Math.abs(z-eye[2])>650)continue;glow(x,y,z,size,r,g,b,k*night);}
-  }
-  return {data,items,palette,xz,lights,glows,retire};
-})();
+window.GRStreets=GRStreetPack(GRData.get('places-clyde-park').items);
 
 };
 

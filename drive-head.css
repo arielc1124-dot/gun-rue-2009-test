@@ -37,7 +37,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #f2c14e;outline-offs
 #radarWrap{left:16px;bottom:16px;width:176px;height:176px;border-radius:50%;border:3px solid #111;box-shadow:0 0 0 2px rgba(244,234,216,.5),0 4px 14px rgba(0,0,0,.5);overflow:hidden;background:#3c3a35}
 #radar{width:100%;height:100%;display:block}
 #radarWrap{pointer-events:auto;cursor:pointer}
-#bigmap{position:fixed;left:0;top:0;width:100%;height:100%;inset:0;z-index:30;background:#1b1a18;display:none;touch-action:none;user-select:none}
+#bigmap{position:fixed;width:100%;height:100%;inset:0;z-index:30;background:#1b1a18;display:none;touch-action:none;user-select:none}
 #bigmap.on{display:block}
 #bmTrip{position:absolute;top:max(77px,calc(env(safe-area-inset-top) + 60px));left:17px;max-width:min(246px,calc(100vw - 88px));border:1px solid #627278;border-radius:8px;padding:7px 8px 9px;background:#0c1e26f2;color:#f7f3de;box-shadow:0 3px 14px #0005;font:600 13px/1.35 Arial,sans-serif}
 #bmTrip.live{border-color:#72e4e7}
@@ -145,11 +145,10 @@ body.grPauseActive #missionRetry{display:none}
 #fightPad #fpKick{width:70px;height:70px;font-size:13px;border-color:#f2c14e;background:rgba(242,193,78,.24)}
 #fightPad button.on{filter:brightness(1.6);transform:scale(.94)}
 @media (pointer:coarse) and (orientation:landscape) and (max-height:500px){#fightPad{right:calc(max(16px,env(safe-area-inset-right)) + 172px);bottom:max(16px,env(safe-area-inset-bottom))}}
-#load{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#120d0b;text-align:center;padding:24px}
-#load h1{font-family:'Anton',Impact,'Arial Narrow',sans-serif;font-weight:400;font-size:clamp(34px,7vw,56px);letter-spacing:.04em;margin:0;line-height:1.05}
-#load p{margin:10px 0 0;opacity:.85}
-#bar{width:min(320px,70vw);height:8px;border-radius:4px;background:#2c241f;margin:18px auto 0;overflow:hidden}
-#bar i{display:block;height:100%;width:0;background:#f2c14e}
+#load{position:fixed;inset:0;display:grid}
+#load p{margin:10px 0 0}
+#bar{overflow:hidden}
+#bar i{display:block;height:100%;width:0}
 @media (pointer:coarse),(max-width:700px){
   .pad{display:flex}
   #help{display:none}
@@ -177,7 +176,7 @@ body.grPauseActive #missionRetry{display:none}
   text-shadow:none;letter-spacing:normal;pointer-events:none;user-select:none;font-variant-numeric:tabular-nums;
 }
 #vehicleHealth[hidden]{display:none}
-#vehicleHealth .vehicleHealthRow{display:flex;justify-content:space-between;align-items:baseline;gap:5px}
+#vehicleHealth .vehicleHealthRow{justify-content:space-between}
 #vehicleHealthLabel,#vehicleHealthValue{white-space:nowrap;font:inherit;color:inherit}
 #vehicleHealthValue{color:#fff}
 #vehicleHealthTrack{position:relative;display:block;width:100%;height:5px;margin-top:4px;background:#354447;border-radius:2px;overflow:hidden}
@@ -199,8 +198,5 @@ body.grPauseActive #missionRetry{display:none}
 }
 @media (pointer:coarse) and (orientation:landscape) and (max-height:500px),(max-width:700px) and (orientation:landscape) and (max-height:500px){
   #vehicleHealth.streetHealth{left:calc(max(12px,env(safe-area-inset-left)) + 114px);top:calc(max(10px,env(safe-area-inset-top)) + 109px)}
-}
-@media (pointer:coarse),(max-width:760px){
-  .status.withVehicleHealth{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 156px)}
 }
 

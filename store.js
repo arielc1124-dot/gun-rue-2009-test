@@ -81,7 +81,7 @@ const GRStore = globalThis.GRStore = (() => {
   }
   function get(key) { try { return localStorage.getItem(key); } catch { return null; } }
   function report() { return keys().map(k => [k, kind(k), 2 * (k.length + (get(k)?.length || 0))]); }
-  return {KEYS, kind, isQuota, keys, usage, prune, set, get, report};
+  return {kind, isQuota, usage, set, report};
 })();
 // ---------- v50 (WS3): Sandbox ----------
 // The Gun Rue 2009 campaign is the neighborhood story: fists, the bat and the knife, and police up to three stars.
@@ -107,7 +107,7 @@ const GRSandbox=globalThis.GRSandbox=(()=>{
     return true;
   }
   const on=()=>chosen&&!story();
-  return {set,listen:f=>{listeners.add(f);return ()=>listeners.delete(f);},KEY,
+  return {set,listen:f=>{listeners.add(f);},
     get on(){return on();},
     // The wanted level's ceiling: three stars in the campaign, five in Sandbox.
     get maxStars(){return (globalThis.GRFamily?.enabled||on())?5:3;}};
@@ -178,7 +178,7 @@ const GREconomy=globalThis.GREconomy=(()=>{
     return n>level()?n:0;
   }
   const rate=(n,cut)=>Math.round(n*(1-cut));
-  return {...e,arcDone,needs,
+  return {...e,needs,
     // What a Rep level gives: its milestone cash and the unlocks at that level.
     reward:n=>({cash:e.levelCash(n),unlocks:e.unlocks.filter(u=>u[0]===n).map(u=>u[1])}),
     nextUnlock:n=>e.unlocks.find(u=>u[0]>n)||null,
